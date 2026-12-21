@@ -1,0 +1,3485 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design Playground</title>
+<style>
+  /* ============================================================
+     THEMES
+  ============================================================ */
+  :root[data-theme="light"]{
+    --bg:#f8f7f2;
+    --blob-1:#e0f2fe; --blob-2:#fce7f3;
+    --sidebar-bg:rgba(255,255,255,.8);
+    --panel:#ffffff; --panel-2:#f1f5f9; --panel-3:#eef4ff;
+    --border:#dbe3ef; --border-strong:#cbd5e1;
+    --text:#1e293b; --muted:#64748b;
+    --accent:#3b82f6; --accent-2:#8b5cf6; --accent-soft:#dbeafe; --on-accent:#ffffff;
+    --accent-shadow:rgba(59,130,246,.25);
+    --good:#10b981; --good-soft:#dcfce7;
+    --warn:#f59e0b; --warn-soft:#fef3c7;
+    --bad:#ef4444; --bad-soft:#fee2e2;
+    --pink:#ec4899; --pink-soft:#fce7f3;
+    --yellow:#f59e0b; --yellow-soft:#fef3c7;
+    --illust-bg:#ffffff; --illust-stroke:#334155; --illust-blue:#3b82f6;
+    --illust-blue-soft:#dbeafe; --illust-pink:#ec4899; --illust-pink-soft:#fce7f3;
+    --illust-yellow:#fbbf24; --illust-hair:#111827; --illust-skin:#f5c9a8;
+    --illust-shirt:#3b82f6; --illust-cream:#f5efe6; --illust-laptop:#1e293b;
+    --hero-blob-1:#dbeafe; --hero-blob-2:#fce7f3; --hero-glow:rgba(147,197,253,.28);
+    --wire-stroke:#b8a99a; --wire-fill:#efe5d8; --wire-bg:#fbf7f0;
+    --cat-client:#dbeafe; --cat-edge:#fce7f3; --cat-lb:#ede9fe; --cat-app:#e0f2fe;
+    --cat-cache:#fef3c7; --cat-db:#dcfce7; --cat-mq:#fce7f3; --cat-storage:#efe5d8;
+    --cat-rep:#d1fae5; --cat-worker:#ede9fe;
+    --tooltip-bg:#1e293b; --tooltip-text:#f8fafc; --tooltip-muted:#cbd5e1;
+    --explain-bg:linear-gradient(135deg,rgba(219,234,254,.6),rgba(252,231,243,.5));
+    --explain-border:rgba(59,130,246,.22);
+    --shadow:0 10px 30px rgba(30,41,59,.07);
+    --code-bg:#f1f5f9;
+    --log-bg:#f8fafc;
+    --forest:#0f172a;
+  }
+  :root[data-theme="dark"]{
+    --bg:#080d1a;
+    --blob-1:#172554; --blob-2:#3b0d2e;
+    --sidebar-bg:rgba(13,20,40,.88);
+    --panel:#10182f; --panel-2:#17213d; --panel-3:#1b2b52;
+    --border:#263657; --border-strong:#334876;
+    --text:#e8eefb; --muted:#93a4c3;
+    --accent:#60a5fa; --accent-2:#c084fc; --accent-soft:#1e3a6e; --on-accent:#07101f;
+    --accent-shadow:rgba(96,165,250,.25);
+    --good:#34d399; --good-soft:#123d32;
+    --warn:#fbbf24; --warn-soft:#4a3a12;
+    --bad:#f87171; --bad-soft:#4c1d1d;
+    --pink:#f472b6; --pink-soft:#4a1d3f;
+    --yellow:#fde047; --yellow-soft:#4a3a12;
+    --illust-bg:#131c36; --illust-stroke:#cbd5e1; --illust-blue:#60a5fa;
+    --illust-blue-soft:#1e3a6e; --illust-pink:#f472b6; --illust-pink-soft:#4a1d3f;
+    --illust-yellow:#fde047; --illust-hair:#05060c; --illust-skin:#e9b99a;
+    --illust-shirt:#2563eb; --illust-cream:#1e2a48; --illust-laptop:#0b1220;
+    --hero-blob-1:#1d2a55; --hero-blob-2:#3a1c46; --hero-glow:rgba(192,132,252,.16);
+    --wire-stroke:#6f84ad; --wire-fill:#1b2846; --wire-bg:#0f1730;
+    --cat-client:#1e3a6e; --cat-edge:#4a1d3f; --cat-lb:#2e245e; --cat-app:#173a5e;
+    --cat-cache:#4a3a12; --cat-db:#134e3a; --cat-mq:#4a1d3f; --cat-storage:#33261d;
+    --cat-rep:#0f3d2e; --cat-worker:#2e245e;
+    --tooltip-bg:#f8fafc; --tooltip-text:#0f172a; --tooltip-muted:#475569;
+    --explain-bg:linear-gradient(135deg,rgba(30,58,110,.45),rgba(74,29,63,.38));
+    --explain-border:rgba(96,165,250,.25);
+    --shadow:0 10px 30px rgba(0,0,0,.32);
+    --code-bg:#0b1220;
+    --log-bg:#0b1220;
+    --forest:#050b16;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(900px 600px at 10% 0%, var(--blob-1), transparent 60%),
+      radial-gradient(900px 600px at 95% 10%, var(--blob-2), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:14px; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    transition:background .3s,color .3s;
+  }
+  .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    position:sticky;top:0;height:100vh;overflow-y:auto;
+    background:var(--sidebar-bg);border-right:1.5px solid var(--border);
+    padding:20px 14px;backdrop-filter:blur(12px);
+    display:flex;flex-direction:column;gap:14px;
+    transition:background .3s,border-color .3s;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:0 6px;}
+  .logo-badge{
+    width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;box-shadow:0 6px 16px var(--accent-shadow);
+  }
+  .logo-badge svg{width:24px;height:24px;display:block;}
+  .brand-title{font-weight:800;font-size:16px;letter-spacing:-.02em;line-height:1.15;}
+  .brand-title span{color:var(--accent);}
+  .brand-sub{font-size:11px;color:var(--muted);}
+
+  .theme-toggle-wrap{
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    padding:8px 10px;border:1.5px solid var(--border);border-radius:12px;
+    background:var(--panel);font-size:11.5px;color:var(--muted);font-weight:600;
+  }
+  .theme-switch{
+    position:relative;width:52px;height:28px;border-radius:99px;
+    border:1.5px solid var(--border);background:var(--panel-2);
+    cursor:pointer;padding:0;transition:background .3s,border-color .3s;
+  }
+  .theme-switch .knob{
+    position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+    background:linear-gradient(135deg,#fbbf24,#f59e0b);
+    transition:transform .3s,background .3s;box-shadow:0 2px 6px rgba(0,0,0,.2);
+  }
+  [data-theme="dark"] .theme-switch .knob{
+    transform:translateX(24px);
+    background:linear-gradient(135deg,#c4b5fd,#818cf8);
+  }
+  .theme-switch .icon{
+    position:absolute;top:6px;font-size:12px;line-height:1;pointer-events:none;
+    transition:opacity .3s;
+  }
+  .theme-switch .sun{left:7px;color:#b45309;}
+  .theme-switch .moon{right:7px;color:#4f46e5;}
+  [data-theme="light"] .theme-switch .moon{opacity:.35;}
+  [data-theme="dark"] .theme-switch .sun{opacity:.35;}
+
+  #nav{display:flex;flex-direction:column;gap:3px;}
+  #nav button{
+    display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+    background:transparent;border:1.5px solid transparent;color:var(--muted);
+    padding:8px 11px;border-radius:10px;cursor:pointer;font-size:12.8px;
+    font-family:inherit;font-weight:600;transition:all .15s;
+  }
+  #nav button .num{
+    font-size:10px;font-weight:800;color:var(--muted);opacity:.8;
+    min-width:18px;font-variant-numeric:tabular-nums;
+  }
+  #nav button:hover{background:var(--panel);color:var(--text);border-color:var(--border);}
+  #nav button.active{
+    background:var(--accent-soft);color:var(--accent);
+    border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-shadow);
+  }
+  #nav button.active .num{color:var(--accent);}
+
+  .sidebar-footer{
+    margin-top:auto;border-top:1.5px dashed var(--border);padding-top:12px;
+    font-size:11.5px;color:var(--muted);
+  }
+  .wire-svg{width:100%;height:auto;display:block;margin-bottom:8px;opacity:.85;}
+  .wire-box{fill:var(--wire-fill);stroke:var(--wire-stroke);stroke-width:1.5;}
+  .wire-line{stroke:var(--wire-stroke);stroke-width:1.3;fill:none;stroke-linecap:round;}
+  .wire-dot{fill:var(--wire-stroke);opacity:.45;}
+  .tip-note{display:flex;gap:6px;align-items:flex-start;line-height:1.4;}
+  .tip-note b{color:var(--accent);}
+
+  /* ---------- Content ---------- */
+  .content{padding:28px 36px 100px;max-width:1220px;width:100%;}
+  .module{display:none;animation:fade .3s ease;}
+  .module.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.025em;line-height:1.2;}
+  .lead{color:var(--muted);max-width:800px;margin:0 0 16px;font-size:14px;}
+  h3{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+     margin:0 0 12px;font-weight:800;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    display:flex;gap:24px;align-items:center;
+    background:var(--panel);border:1.5px solid var(--border);
+    border-radius:24px;padding:22px 28px;margin-bottom:24px;
+    position:relative;overflow:hidden;box-shadow:var(--shadow);
+    transition:background .3s,border-color .3s;
+  }
+  .hero::before{
+    content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 82% 25%, var(--hero-glow), transparent 46%);
+  }
+  .hero-text{flex:1;min-width:240px;position:relative;z-index:1;}
+  .hero-text h1{font-size:29px;margin-bottom:8px;}
+  .hero-text p{color:var(--muted);max-width:560px;margin:0 0 12px;}
+  .hero-chips{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
+    background:var(--panel-2);border:1px solid var(--border);border-radius:99px;
+    padding:4px 10px;color:var(--muted);
+  }
+  .chip b{color:var(--accent);}
+  .hero-art{flex:0 0 auto;width:min(420px,42%);position:relative;z-index:1;}
+  .hero-svg{width:100%;height:auto;display:block;overflow:visible;}
+
+  /* hero SVG classes */
+  .il-window{fill:var(--illust-bg);stroke:var(--illust-stroke);stroke-width:2;}
+  .il-stroke{stroke:var(--illust-stroke);stroke-width:2;fill:none;}
+  .il-card-bg{fill:var(--illust-blue-soft);stroke:var(--illust-stroke);stroke-width:1.5;}
+  .il-card-pop-bg{fill:var(--illust-pink-soft);stroke:var(--illust-stroke);stroke-width:1.5;}
+  .il-input{fill:var(--panel);stroke:var(--illust-stroke);stroke-width:1.5;}
+  .il-mountain{fill:none;stroke:var(--illust-stroke);stroke-width:1.6;
+    stroke-linejoin:round;stroke-linecap:round;}
+  .il-dot-blue{fill:var(--illust-blue);}
+  .il-dot-pink{fill:var(--illust-pink);}
+  .il-dot-yellow{fill:var(--illust-yellow);}
+  .il-hair{fill:var(--illust-hair);}
+  .il-skin{fill:var(--illust-skin);stroke:var(--illust-stroke);stroke-width:1.5;}
+  .il-shirt{fill:var(--illust-shirt);stroke:var(--illust-stroke);stroke-width:1.8;}
+  .il-laptop{fill:var(--illust-laptop);stroke:var(--illust-stroke);stroke-width:1.5;}
+  .il-desk{stroke:var(--illust-stroke);stroke-width:2.5;stroke-linecap:round;}
+  .il-gear-blue{fill:var(--illust-blue);}
+  .il-gear-pink{fill:var(--illust-pink);}
+  .il-gear-light{fill:var(--illust-blue-soft);stroke:var(--illust-stroke);stroke-width:1.5;}
+  .il-cup{fill:var(--panel);stroke:var(--illust-stroke);stroke-width:1.5;}
+  .il-cup-top{fill:var(--illust-cream);stroke:var(--illust-stroke);stroke-width:1.2;}
+  .il-book-1{fill:var(--illust-pink-soft);stroke:var(--illust-stroke);stroke-width:1.2;}
+  .il-book-2{fill:var(--illust-blue-soft);stroke:var(--illust-stroke);stroke-width:1.2;}
+  .il-book-3{fill:var(--illust-yellow);opacity:.85;stroke:var(--illust-stroke);stroke-width:1.2;}
+  .il-cursor{fill:var(--panel);stroke:var(--illust-stroke);stroke-width:2;stroke-linejoin:round;}
+  .il-line-muted{stroke:var(--illust-stroke);stroke-width:1.5;opacity:.4;stroke-linecap:round;}
+  .gear-spin{transform-box:fill-box;transform-origin:center;animation:spin 16s linear infinite;}
+  .gear-spin.rev{animation-direction:reverse;animation-duration:12s;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- Explain box ---------- */
+  .explain{
+    background:var(--explain-bg);border:1.5px solid var(--explain-border);
+    border-left:4px solid var(--accent);border-radius:16px;
+    padding:14px 18px;margin-bottom:16px;
+  }
+  .explain h4{
+    margin:0 0 5px;font-size:11.5px;color:var(--accent);
+    letter-spacing:.1em;text-transform:uppercase;font-weight:800;
+  }
+  .explain p{margin:0 0 7px;color:var(--muted);font-size:13.3px;}
+  .explain p:last-child{margin-bottom:0;}
+  .explain b{color:var(--text);}
+  .explain code{
+    background:var(--code-bg);padding:1px 5px;border-radius:4px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--accent);
+  }
+  .explain ul{margin:5px 0 0;padding-left:18px;color:var(--muted);font-size:12.8px;}
+  .explain li{margin-bottom:3px;}
+  .explain-head{display:flex;gap:18px;align-items:center;justify-content:space-between;}
+  .explain-head > div{flex:1;min-width:0;}
+  .wire-mini{width:158px;flex:0 0 auto;opacity:.95;}
+  @media(max-width:720px){
+    .explain-head{flex-direction:column;align-items:flex-start;}
+    .wire-mini{width:190px;}
+  }
+  .examples{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;}
+  .example-pill{
+    display:inline-flex;align-items:center;gap:5px;
+    background:var(--panel);border:1px solid var(--border);border-radius:99px;
+    padding:4px 10px;font-size:11.8px;color:var(--text);font-weight:600;
+    cursor:help;transition:all .15s;
+  }
+  .example-pill b{color:var(--accent);}
+  .example-pill:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 4px 10px var(--accent-shadow);}
+
+  /* ---------- Cards & layout ---------- */
+  .card{
+    background:var(--panel);border:1.5px solid var(--border);
+    border-radius:18px;padding:17px;margin-bottom:15px;
+    box-shadow:var(--shadow);transition:background .3s,border-color .3s;
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr;}}
+
+  /* ---------- Controls ---------- */
+  label{display:block;margin-bottom:12px;font-size:12.8px;color:var(--muted);font-weight:600;}
+  label span{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums;}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;
+    background:var(--panel-2);outline:none;margin-top:8px;border:1px solid var(--border);
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    cursor:pointer;border:2px solid var(--panel);box-shadow:0 0 0 3px var(--accent-shadow);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:17px;height:17px;border-radius:50%;border:2px solid var(--panel);
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));cursor:pointer;
+  }
+  select,input[type=text]{
+    background:var(--panel-2);color:var(--text);border:1.5px solid var(--border);
+    border-radius:10px;padding:8px 12px;font-family:inherit;font-size:12.8px;outline:none;
+    font-weight:600;transition:border-color .15s;
+  }
+  select:focus,input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-shadow);}
+  .btn{
+    background:var(--panel-2);color:var(--text);border:1.5px solid var(--border);
+    border-radius:10px;padding:8px 13px;cursor:pointer;font-family:inherit;
+    font-size:12.5px;font-weight:700;transition:all .15s;display:inline-flex;
+    align-items:center;gap:6px;white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--accent);transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn.primary{
+    background:var(--accent);border-color:var(--accent);color:var(--on-accent);
+    box-shadow:0 4px 12px var(--accent-shadow);
+  }
+  .btn.primary:hover{filter:brightness(1.06);}
+  .btn.danger{border-color:var(--bad);color:var(--bad);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+  .toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:14px;}
+  .toolbar label{margin:0;display:flex;align-items:center;gap:8px;}
+  .toolbar input[type=range]{width:140px;margin-top:0;}
+  .hint{font-size:11.8px;color:var(--muted);font-weight:500;}
+
+  .preset-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:13px;}
+  .preset{
+    background:var(--panel-2);color:var(--text);border:1.5px solid var(--border);
+    border-radius:99px;padding:5px 11px;cursor:pointer;font-family:inherit;
+    font-size:11.8px;font-weight:700;transition:all .15s;
+  }
+  .preset:hover{border-color:var(--accent);}
+  .preset.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+
+  .stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+  .stat{
+    flex:1;min-width:105px;background:var(--panel-2);border:1px solid var(--border);
+    border-radius:12px;padding:9px 12px;cursor:help;
+  }
+  .stat span{display:block;font-size:10.5px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px;font-weight:700;}
+  .stat strong{font-size:19px;font-variant-numeric:tabular-nums;line-height:1.2;}
+
+  .status{
+    margin-top:12px;padding:9px 13px;border-radius:11px;font-size:12.8px;
+    font-weight:700;border:1.5px solid;line-height:1.4;
+  }
+  .status.ok{background:var(--good-soft);border-color:rgba(52,211,153,.45);color:var(--good);}
+  .status.warn{background:var(--warn-soft);border-color:rgba(251,191,36,.45);color:var(--warn);}
+  .status.bad{background:var(--bad-soft);border-color:rgba(248,113,113,.45);color:var(--bad);}
+
+  /* ---------- Scaling ---------- */
+  .cluster{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:11px;}
+  .server{
+    background:var(--panel-2);border:1.5px solid var(--border);border-radius:12px;
+    padding:9px 10px;transition:border-color .25s,transform .2s;cursor:help;
+  }
+  .server:hover{transform:translateY(-2px);border-color:var(--accent);}
+  .server.over{border-color:var(--bad);box-shadow:0 0 16px rgba(248,113,113,.2);}
+  .server-name{font-size:10.5px;color:var(--muted);letter-spacing:.05em;font-weight:800;}
+  .server-bar{height:9px;background:var(--panel);border-radius:99px;overflow:hidden;margin:8px 0 6px;border:1px solid var(--border);}
+  .server-fill{height:100%;border-radius:99px;transition:width .3s,background .3s;}
+  .server-load{font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;}
+
+  /* ---------- Load Balancer ---------- */
+  .lb-stage{
+    position:relative;height:420px;background:var(--panel-2);
+    border:1.5px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:12px;
+  }
+  .lb-node{
+    position:absolute;top:22px;left:50%;transform:translateX(-50%);
+    background:linear-gradient(135deg,var(--accent-soft),var(--panel));
+    border:2px solid var(--accent);border-radius:12px;padding:8px 20px;
+    font-weight:800;font-size:13px;white-space:nowrap;cursor:help;
+    box-shadow:0 0 26px var(--accent-shadow);z-index:4;
+  }
+  .lb-servers{
+    position:absolute;bottom:22px;left:22px;right:22px;
+    display:grid;grid-template-columns:repeat(6,1fr);gap:10px;
+  }
+  .lb-server{
+    background:var(--panel);border:1.5px solid var(--border);border-radius:12px;
+    padding:8px 9px;text-align:center;transition:all .2s;cursor:pointer;
+  }
+  .lb-server:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .lb-server.hit{border-color:var(--accent);background:var(--accent-soft);}
+  .lb-server.dead{opacity:.45;border-style:dashed;border-color:var(--bad);}
+  .lb-srv-head{display:flex;align-items:center;justify-content:space-between;gap:4px;}
+  .lb-srv-name{font-size:10.5px;color:var(--muted);letter-spacing:.05em;font-weight:800;}
+  .lb-srv-health{width:8px;height:8px;border-radius:50%;background:var(--good);
+    box-shadow:0 0 7px var(--good);display:inline-block;flex:0 0 auto;}
+  .lb-srv-health.down{background:var(--bad);box-shadow:0 0 7px var(--bad);}
+  .lb-srv-bar{height:7px;background:var(--panel-2);border-radius:99px;overflow:hidden;margin:7px 0 4px;border:1px solid var(--border);}
+  .lb-srv-fill{height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .2s,background .2s;}
+  .lb-srv-count{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;}
+  .packet{
+    position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 12px var(--accent);transform:translate(-50%,-50%);
+    transition:left .38s cubic-bezier(.4,0,.2,1),top .38s cubic-bezier(.4,0,.2,1);
+    pointer-events:none;z-index:9;
+  }
+  .packet.write{background:var(--pink);box-shadow:0 0 12px var(--pink);}
+  .packet.read{background:var(--good);box-shadow:0 0 12px var(--good);}
+
+  /* ---------- Cache ---------- */
+  .input-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .input-row input[type=text]{flex:1;min-width:120px;}
+  .cache-list{display:flex;flex-direction:column;gap:7px;min-height:150px;}
+  .cache-item{
+    background:var(--panel-2);border:1.5px solid var(--border);border-radius:11px;
+    padding:9px 13px;display:flex;justify-content:space-between;align-items:center;
+    font-variant-numeric:tabular-nums;animation:pop .25s ease;font-weight:700;
+    cursor:help;transition:transform .15s,border-color .15s;
+  }
+  .cache-item:hover{transform:translateX(3px);border-color:var(--accent);}
+  @keyframes pop{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+  .cache-item:first-child{border-color:rgba(52,211,153,.6);background:var(--good-soft);}
+  .cache-item:last-child{border-color:rgba(248,113,113,.5);}
+  .cache-tag{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:800;}
+  .cache-item:first-child .cache-tag{color:var(--good);}
+  .cache-item:last-child .cache-tag{color:var(--bad);}
+  .cache-note{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;font-weight:600;}
+  .log{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+    background:var(--log-bg);border:1.5px solid var(--border);border-radius:11px;
+    padding:10px;max-height:145px;overflow-y:auto;margin-top:12px;color:var(--muted);
+  }
+  .log div{padding:2px 0;animation:fade .2s;}
+  .log .hit{color:var(--good);} .log .miss{color:var(--bad);} .log .put{color:var(--accent);}
+  .log .warn{color:var(--warn);}
+
+  /* ---------- CDN ---------- */
+  .region-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px;}
+  .region-chip{
+    background:var(--panel-2);border:1.5px solid var(--border);border-radius:99px;
+    padding:5px 11px;font-size:11.8px;font-weight:700;color:var(--text);
+    cursor:pointer;font-family:inherit;transition:all .15s;
+  }
+  .region-chip:hover{border-color:var(--accent);}
+  .region-chip.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+  .cdn-wrap{
+    background:var(--panel);border:1.5px solid var(--border);
+    border-radius:18px;padding:10px;margin-bottom:15px;overflow:hidden;
+  }
+  #cdnSvg{width:100%;height:auto;display:block;}
+  .cdn-bg{fill:var(--panel-2);stroke:var(--border);stroke-width:1.5;}
+  .cdn-land{fill:var(--illust-blue-soft);stroke:var(--illust-stroke);stroke-width:1.3;opacity:.72;}
+  .cdn-origin{fill:var(--illust-pink-soft);stroke:var(--pink);stroke-width:2.5;}
+  .cdn-origin-label{fill:var(--pink);font-size:11.5px;font-weight:800;text-anchor:middle;pointer-events:none;}
+  .cdn-region{cursor:pointer;outline:none;}
+  .cdn-region-hit{fill:#000;fill-opacity:0;pointer-events:all;}
+  .cdn-region-dot{
+    fill:var(--panel);stroke:var(--accent);stroke-width:2.2;
+    transition:stroke-width .15s,fill .15s;
+  }
+  .cdn-region:hover .cdn-region-dot,.cdn-region:focus .cdn-region-dot{
+    fill:var(--accent-soft);stroke-width:3.8;
+  }
+  .cdn-region.active .cdn-region-dot{fill:var(--good-soft);stroke:var(--good);stroke-width:3.5;}
+  .cdn-label{fill:var(--muted);font-size:11px;font-weight:700;text-anchor:middle;pointer-events:none;}
+  .cdn-region.active .cdn-label{fill:var(--text);}
+  .compare-row{display:flex;align-items:center;gap:12px;margin-bottom:11px;}
+  .compare-row .lbl{width:102px;font-size:12px;color:var(--muted);font-weight:700;}
+  .compare-bar{
+    flex:1;height:13px;background:var(--panel-2);border-radius:99px;overflow:hidden;
+    border:1.5px solid var(--border);
+  }
+  .compare-fill{height:100%;border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+  .compare-val{width:70px;text-align:right;font-variant-numeric:tabular-nums;font-weight:800;}
+
+  /* ---------- Replication ---------- */
+  .rep-stage{
+    position:relative;height:390px;background:var(--panel-2);
+    border:1.5px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:14px;
+  }
+  .rep-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .rep-node{
+    position:absolute;transform:translate(-50%,-50%);
+    background:var(--panel);border:2px solid var(--border);border-radius:12px;
+    padding:8px 14px;font-size:12px;font-weight:800;white-space:nowrap;z-index:3;
+    transition:border-color .25s,box-shadow .25s,transform .2s;cursor:pointer;
+  }
+  .rep-node:hover{transform:translate(-50%,-50%) translateY(-2px);}
+  .rep-node.master{border-color:var(--pink);background:var(--pink-soft);}
+  .rep-node.replica{border-color:var(--good);background:var(--good-soft);}
+  .rep-node.client{border-color:var(--accent);background:var(--accent-soft);}
+  .rep-node.flash{box-shadow:0 0 24px var(--accent);}
+
+  /* ---------- Sharding ---------- */
+  #ring{width:100%;max-width:430px;display:block;margin:0 auto;}
+  .ring-base{fill:none;stroke:var(--panel-3);stroke-width:18;}
+  .ring-key{transition:opacity .2s;}
+  .ring-node{cursor:pointer;outline:none;}
+  .ring-node:hover .ring-node-circle,.ring-node:focus .ring-node-circle{stroke-width:4;}
+  .ring-node-circle{transition:stroke-width .15s;}
+  .ring-node-label{fill:var(--text);font-size:12px;font-weight:800;text-anchor:middle;pointer-events:none;}
+  #shardInfo{display:flex;gap:11px;flex-wrap:wrap;justify-content:center;margin-top:12px;}
+
+  /* ---------- CAP ---------- */
+  #capSvg{width:100%;max-width:430px;display:block;margin:0 auto 4px;}
+  .cap-edge{cursor:pointer;outline:none;}
+  .cap-edge-hit{stroke:transparent;stroke-width:38;stroke-linecap:round;fill:none;pointer-events:stroke;}
+  .cap-edge-line{stroke:var(--border-strong);stroke-width:6;stroke-linecap:round;fill:none;transition:stroke .2s,stroke-width .2s;}
+  .cap-edge:hover .cap-edge-line,.cap-edge:focus .cap-edge-line{stroke:var(--accent);}
+  .cap-vertex{cursor:pointer;outline:none;}
+  .cap-vertex-hit{fill:#000;fill-opacity:0;pointer-events:all;}
+  .cap-vertex-circle{fill:var(--panel-2);stroke:var(--accent);stroke-width:2.4;transition:fill .2s,stroke .2s,stroke-width .2s;}
+  .cap-vertex:hover .cap-vertex-circle,.cap-vertex:focus .cap-vertex-circle{stroke-width:4;fill:var(--accent-soft);}
+  .cap-letter{fill:var(--text);font-size:20px;font-weight:800;text-anchor:middle;pointer-events:none;}
+  .cap-sub{fill:var(--muted);font-size:11px;font-weight:700;text-anchor:middle;pointer-events:none;}
+  .cap-buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;}
+  .cap-choice.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
+
+  /* ---------- Queue ---------- */
+  .mq-stage{display:flex;align-items:stretch;gap:13px;height:225px;margin-bottom:14px;}
+  .mq-box{
+    flex:0 0 105px;background:var(--panel-2);border:1.5px solid var(--border);
+    border-radius:14px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:5px;font-size:12px;font-weight:800;text-align:center;
+    padding:10px;cursor:help;
+  }
+  .mq-queue{
+    flex:1;background:var(--panel-2);border:1.5px solid var(--border);border-radius:14px;
+    padding:11px;overflow:hidden;transition:border-color .3s,box-shadow .3s;cursor:help;
+  }
+  .mq-queue.hot{border-color:var(--bad);box-shadow:inset 0 0 40px rgba(248,113,113,.12);}
+  .mq-dots{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;}
+  .mq-msg{
+    width:13px;height:13px;border-radius:4px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    animation:pop .18s ease;
+  }
+  .mq-msg.warn{background:linear-gradient(135deg,var(--warn),#f97316);}
+  .mq-msg.bad{background:linear-gradient(135deg,var(--bad),#dc2626);}
+  .mq-overflow{font-size:11.5px;color:var(--bad);margin-top:6px;font-weight:800;}
+
+  /* ---------- Rate limiter ---------- */
+  .bucket-wrap{
+    display:flex;flex-direction:column;align-items:center;gap:9px;
+    padding:22px;background:var(--panel-2);border:1.5px solid var(--border);
+    border-radius:16px;margin-bottom:13px;cursor:help;
+    transition:box-shadow .2s,border-color .2s;
+  }
+  .bucket-wrap.allow{box-shadow:0 0 34px rgba(52,211,153,.22);border-color:var(--good);}
+  .bucket-wrap.deny{box-shadow:0 0 34px rgba(248,113,113,.28);border-color:var(--bad);}
+  .bucket{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:520px;min-height:30px;}
+  .token{
+    width:21px;height:21px;border-radius:50%;border:1.5px solid var(--border);
+    background:var(--panel);transition:all .18s ease;
+  }
+  .token.full{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    border-color:transparent;box-shadow:0 0 11px var(--accent-shadow);
+  }
+  .bucket-label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;font-weight:800;}
+
+  /* ---------- Architecture ---------- */
+  .arch-layout{display:grid;grid-template-columns:1fr 330px;gap:15px;}
+  @media(max-width:1020px){.arch-layout{grid-template-columns:1fr;}}
+  .arch-svg-wrap{background:var(--panel-2);border:1.5px solid var(--border);border-radius:16px;padding:8px;overflow:hidden;}
+  #archSvg{width:100%;height:auto;display:block;}
+  .arch-edge{fill:none;stroke:var(--wire-stroke);stroke-width:1.6;opacity:.7;}
+  .arch-edge.dashed{stroke-dasharray:6 6;opacity:.55;}
+  .arrow-head{fill:var(--wire-stroke);}
+  .arch-node{cursor:pointer;outline:none;}
+  .arch-hit{fill:#000;fill-opacity:0;pointer-events:all;}
+  .node-box{
+    stroke:var(--illust-stroke);stroke-width:1.6;transition:stroke .18s,stroke-width .18s,fill .18s;
+  }
+  .arch-node.cat-client .node-box{fill:var(--cat-client);}
+  .arch-node.cat-edge .node-box{fill:var(--cat-edge);}
+  .arch-node.cat-lb .node-box{fill:var(--cat-lb);}
+  .arch-node.cat-app .node-box{fill:var(--cat-app);}
+  .arch-node.cat-cache .node-box{fill:var(--cat-cache);}
+  .arch-node.cat-db .node-box{fill:var(--cat-db);}
+  .arch-node.cat-mq .node-box{fill:var(--cat-mq);}
+  .arch-node.cat-storage .node-box{fill:var(--cat-storage);}
+  .arch-node.cat-rep .node-box{fill:var(--cat-rep);}
+  .arch-node.cat-worker .node-box{fill:var(--cat-worker);}
+  .arch-node:hover .node-box,.arch-node:focus .node-box{stroke:var(--accent);stroke-width:2.4;}
+  .arch-node.selected .node-box{stroke:var(--accent);stroke-width:2.7;}
+  .arch-node.flow-active .node-box{
+    stroke:var(--accent);stroke-width:3;fill:var(--accent-soft);
+    filter:drop-shadow(0 0 9px var(--accent));
+  }
+  .arch-node text{
+    fill:var(--text);font-size:12px;font-weight:800;text-anchor:middle;pointer-events:none;
+  }
+  .arch-packet{
+    fill:var(--accent);pointer-events:none;
+    filter:drop-shadow(0 0 8px var(--accent));
+  }
+  .arch-log{
+    background:var(--log-bg);border:1.5px solid var(--border);border-radius:12px;
+    padding:10px 12px;max-height:250px;overflow-y:auto;font-size:12px;
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .arch-log-item{display:flex;gap:8px;color:var(--muted);line-height:1.4;animation:fade .2s;}
+  .arch-log-item .dot{
+    width:7px;height:7px;border-radius:50%;background:var(--muted);
+    margin-top:5px;flex:0 0 auto;
+  }
+  .arch-log-item.ok .dot{background:var(--good);}
+  .arch-log-item.warn .dot{background:var(--warn);}
+  .arch-log-item.info .dot{background:var(--accent);}
+  .arch-log-item.ok{color:var(--text);}
+  .arch-log-item.warn{color:var(--warn);}
+
+  /* ---------- Tooltip ---------- */
+  [data-tip]{cursor:help;}
+  button[data-tip],select[data-tip],.preset,.region-chip,.arch-node,.cap-edge,.cap-vertex,.ring-node,.cdn-region,.lb-server,.rep-node,.cache-item{cursor:pointer;}
+  .tooltip{
+    position:fixed;left:0;top:0;z-index:9999;pointer-events:none;
+    background:var(--tooltip-bg);color:var(--tooltip-text);
+    border-radius:12px;padding:9px 12px;max-width:290px;
+    box-shadow:0 12px 32px rgba(0,0,0,.28);font-size:12.3px;line-height:1.45;
+    opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
+    border:1px solid var(--border);
+  }
+  .tooltip.show{opacity:1;transform:none;}
+  .tip-title{font-weight:800;color:var(--tooltip-text);}
+  .tip-example{
+    color:var(--tooltip-muted);font-size:11.2px;margin-top:5px;padding-top:5px;
+    border-top:1px solid rgba(148,163,184,.28);line-height:1.4;
+  }
+  .tip-example b{color:var(--accent);}
+
+  /* ---------- Responsive ---------- */
+  @media(max-width:900px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{
+      position:relative;height:auto;border-right:none;
+      border-bottom:1.5px solid var(--border);padding:14px;
+      flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;
+    }
+    .brand{flex:1 1 auto;}
+    .brand-sub{display:none;}
+    .theme-toggle-wrap{order:2;}
+    #nav{order:3;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;gap:5px;}
+    #nav button{width:auto;font-size:11.8px;padding:6px 10px;}
+    #nav button .num{display:none;}
+    .sidebar-footer{display:none;}
+    .content{padding:20px 16px 70px;}
+    .hero{flex-direction:column;align-items:flex-start;padding:18px;}
+    .hero-art{width:100%;max-width:380px;margin:0 auto;}
+    .hero-text h1{font-size:24px;}
+    .lb-stage{height:470px;}
+    .lb-servers{grid-template-columns:repeat(3,1fr);}
+    .mq-stage{flex-direction:column;height:auto;}
+    .mq-box{flex:0 0 auto;flex-direction:row;height:52px;}
+    .mq-queue{height:140px;}
+    .rep-stage{height:430px;}
+    .toolbar input[type=range]{width:110px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================================================
+       SIDEBAR
+  ============================================================ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-badge" aria-hidden="true">
+        <svg viewBox="0 0 40 40">
+          <rect x="7" y="9" width="26" height="22" rx="6" fill="#fff" opacity=".95"/>
+          <circle cx="15" cy="17" r="3.2" fill="#3b82f6"/>
+          <circle cx="25" cy="17" r="3.2" fill="#f472b6"/>
+          <rect x="12" y="23" width="16" height="3.2" rx="1.6" fill="#8b5cf6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">System<span>Design</span></div>
+        <div class="brand-sub">interactive playground</div>
+      </div>
+    </div>
+
+    <div class="theme-toggle-wrap">
+      <span>Light</span>
+      <button id="themeToggle" class="theme-switch" aria-label="Toggle dark mode" aria-pressed="false">
+        <span class="icon sun">☀</span>
+        <span class="knob"></span>
+        <span class="icon moon">☾</span>
+      </button>
+      <span>Dark</span>
+    </div>
+
+    <nav id="nav">
+      <button data-target="scaling" class="active"><span class="num">01</span> Scaling</button>
+      <button data-target="lb"><span class="num">02</span> Load Balancing</button>
+      <button data-target="cache"><span class="num">03</span> Caching · LRU</button>
+      <button data-target="cdn"><span class="num">04</span> CDN</button>
+      <button data-target="replication"><span class="num">05</span> Replication</button>
+      <button data-target="sharding"><span class="num">06</span> Sharding</button>
+      <button data-target="cap"><span class="num">07</span> CAP Theorem</button>
+      <button data-target="queue"><span class="num">08</span> Message Queues</button>
+      <button data-target="ratelimit"><span class="num">09</span> Rate Limiting</button>
+      <button data-target="architecture"><span class="num">10</span> Full Architecture</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <svg class="wire-svg" viewBox="0 0 200 105" aria-hidden="true">
+        <rect x="8" y="12" width="58" height="34" rx="6" class="wire-box"/>
+        <path d="M31 8 L42 16 H20 Z" class="wire-box"/>
+        <line x1="66" y1="29" x2="96" y2="29" class="wire-line"/>
+        <circle cx="66" cy="29" r="3" class="wire-dot"/>
+        <rect x="96" y="12" width="50" height="26" rx="5" class="wire-box"/>
+        <line x1="37" y1="46" x2="37" y2="76" class="wire-line"/>
+        <line x1="37" y1="76" x2="90" y2="76" class="wire-line"/>
+        <rect x="90" y="60" width="52" height="32" rx="5" class="wire-box"/>
+        <circle cx="170" cy="72" r="15" class="wire-dot"/>
+        <path d="M156 94 L184 94" class="wire-line"/>
+      </svg>
+      <div class="tip-note">
+        <span>💡</span>
+        <span>Hover over <b>dotted labels</b> and <b>widgets</b> for quick tips and real-world examples.</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============================================================
+       MAIN CONTENT
+  ============================================================ -->
+  <main class="content">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-text">
+        <h1>Learn System Design Visually</h1>
+        <p>
+          Drag sliders, click servers, break things and watch how distributed systems respond.
+          Every widget is interactive — hover for short explanations and real-world examples.
+        </p>
+        <div class="hero-chips">
+          <span class="chip"><b>10</b> modules</span>
+          <span class="chip"><b>100%</b> interactive</span>
+          <span class="chip"><b>Hover</b> for tips</span>
+          <span class="chip"><b>Light / Dark</b> mode</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg class="hero-svg" viewBox="0 0 480 330">
+          <circle cx="95" cy="75" r="72" fill="var(--hero-blob-1)" opacity=".55"/>
+          <circle cx="395" cy="85" r="62" fill="var(--hero-blob-2)" opacity=".5"/>
+          <circle cx="425" cy="260" r="42" fill="var(--hero-blob-1)" opacity=".4"/>
+
+          <!-- Browser window -->
+          <g>
+            <rect x="72" y="42" width="314" height="208" rx="16" class="il-window"/>
+            <line x1="72" y1="76" x2="386" y2="76" class="il-stroke"/>
+            <circle cx="92" cy="59" r="4" class="il-dot-blue"/>
+            <circle cx="107" cy="59" r="4" class="il-dot-pink"/>
+            <circle cx="122" cy="59" r="4" class="il-dot-yellow"/>
+
+            <!-- search -->
+            <rect x="92" y="90" width="204" height="22" rx="7" class="il-input"/>
+            <circle cx="103" cy="101" r="4" fill="none" stroke="var(--illust-stroke)" stroke-width="1.5"/>
+            <line x1="114" y1="101" x2="172" y2="101" class="il-line-muted"/>
+
+            <!-- cards -->
+            <g>
+              <rect x="92" y="130" width="80" height="64" rx="9" class="il-card-bg"/>
+              <path d="M102 178 L120 158 L134 173 L146 162 L163 180" class="il-mountain"/>
+              <circle cx="150" cy="146" r="4" class="il-dot-blue"/>
+            </g>
+            <g>
+              <rect x="183" y="130" width="80" height="64" rx="9" class="il-card-bg"/>
+              <path d="M193 178 L211 158 L225 173 L237 162 L254 180" class="il-mountain"/>
+              <circle cx="241" cy="146" r="4" class="il-dot-pink"/>
+            </g>
+
+            <!-- pop-out card -->
+            <g>
+              <rect x="292" y="136" width="94" height="72" rx="10" class="il-card-pop-bg"/>
+              <path d="M304 190 L324 166 L340 183 L354 171 L374 193" class="il-mountain"/>
+              <circle cx="365" cy="152" r="4" class="il-dot-yellow"/>
+            </g>
+            <path d="M322 196 L335 232 L344 212 L364 209 Z" class="il-cursor"/>
+          </g>
+
+          <!-- Gears -->
+          <g transform="translate(396 186)">
+            <g class="gear-spin">
+              <circle r="23" fill="none" stroke="var(--illust-blue)" stroke-width="7" stroke-dasharray="9 6"/>
+              <circle r="14" class="il-gear-blue"/>
+              <circle r="6" class="il-window"/>
+            </g>
+          </g>
+          <g transform="translate(435 144) scale(.66)">
+            <g class="gear-spin rev">
+              <circle r="23" fill="none" stroke="var(--illust-pink)" stroke-width="7" stroke-dasharray="9 6"/>
+              <circle r="14" class="il-gear-pink"/>
+              <circle r="6" class="il-window"/>
+            </g>
+          </g>
+          <g transform="translate(430 238) scale(.52)">
+            <g class="gear-spin">
+              <circle r="23" fill="none" stroke="var(--illust-stroke)" stroke-width="6" stroke-dasharray="9 6"/>
+              <circle r="14" class="il-gear-light"/>
+              <circle r="6" class="il-window"/>
+            </g>
+          </g>
+
+          <!-- Person -->
+          <g>
+            <!-- hair back -->
+            <path d="M108 240 C 80 214, 86 162, 125 148 C 158 136, 182 152, 176 180 C 173 198, 156 202, 148 214 Z" class="il-hair"/>
+            <!-- neck / face -->
+            <path d="M140 178 C 143 193, 154 201, 166 203 L 177 238 L 128 240 C 128 218, 133 200, 140 178 Z" class="il-skin"/>
+            <!-- hair front -->
+            <path d="M116 166 C 128 144, 170 142, 179 168 C 168 158, 150 161, 142 171 C 136 177, 128 180, 116 166 Z" class="il-hair"/>
+            <!-- body -->
+            <path d="M104 242 C 78 252, 66 286, 70 320 L 204 320 C 208 286, 192 252, 166 242 Z" class="il-shirt"/>
+            <!-- arm reaching -->
+            <path d="M166 252 C 198 256, 226 236, 252 204 L 264 214 C 236 250, 206 273, 168 269 Z" class="il-shirt"/>
+            <path d="M252 204 C 259 197, 269 197, 276 204 C 271 211, 262 215, 254 211 Z" class="il-skin"/>
+            <!-- laptop -->
+            <path d="M178 290 L 256 290 L 246 320 L 168 320 Z" class="il-laptop"/>
+            <line x1="168" y1="320" x2="248" y2="320" class="il-stroke"/>
+            <!-- desk -->
+            <line x1="38" y1="320" x2="442" y2="320" class="il-desk"/>
+            <!-- coffee -->
+            <g transform="translate(292 294)">
+              <path d="M0 0 L 28 0 L 24 20 L 4 20 Z" class="il-cup"/>
+              <path d="M28 5 C 40 5, 40 16, 28 16" fill="none" stroke="var(--illust-stroke)" stroke-width="1.5"/>
+              <ellipse cx="14" cy="0" rx="14" ry="4" class="il-cup-top"/>
+            </g>
+            <!-- books -->
+            <g transform="translate(342 300)">
+              <rect x="0" y="14" width="70" height="8" rx="2" class="il-book-1"/>
+              <rect x="6" y="6" width="58" height="8" rx="2" class="il-book-2"/>
+              <rect x="12" y="-2" width="46" height="8" rx="2" class="il-book-3"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         01 SCALING
+    ============================================================ -->
+    <section id="scaling" class="module active">
+      <h1>Scaling</h1>
+      <p class="lead">How do you handle more traffic? Make one machine bigger, or add more machines.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          <b>Vertical scaling</b> means buying a bigger server (more CPU / RAM). It's simple,
+          but there's a ceiling and a single point of failure. <b>Horizontal scaling</b> means adding
+          more servers behind a load balancer — nearly unlimited, but you must keep servers stateless
+          and decide how to partition data.
+        </p>
+        <ul>
+          <li><b>Try it:</b> push traffic up until the status turns red, then add servers until it's green again.</li>
+          <li><b>Or</b> raise “capacity per server” — that's vertical scaling.</li>
+          <li><b>Notice:</b> 4,000 RPS across 4 servers needs only 1,000 capacity per box, vs. one giant 4,000-capacity server.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="Twitter's timeline fan-out scales horizontally across many caching and storage services." data-tip-example="Timeline reads are served from thousands of machines, not one giant server."><b>Twitter</b> timeline fan-out</span>
+          <span class="example-pill" data-tip="Instagram famously scaled from a single small instance to sharded, horizontally scaled services." data-tip-example="They used consistent hashing and replicated services as traffic grew."><b>Instagram</b> early scaling</span>
+          <span class="example-pill" data-tip="Stack Overflow ran for years on a surprisingly small number of very powerful vertically scaled servers." data-tip-example="A handful of big SQL boxes served huge traffic with careful caching."><b>Stack Overflow</b> vertical scale</span>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset" data-traffic="3000" data-servers="2" data-tip="Normal day traffic" data-tip-example="3,000 RPS with 2 servers of 2,000 capacity.">Normal 3k</button>
+        <button class="preset" data-traffic="9000" data-servers="3" data-tip="Launch day traffic" data-tip-example="Traffic triples — you add servers horizontally.">Launch day 9k</button>
+        <button class="preset" data-traffic="18000" data-servers="6" data-tip="Viral spike" data-tip-example="A viral post pushes traffic far beyond normal capacity.">Viral spike 18k</button>
+        <button class="preset" data-traffic="23000" data-servers="10" data-tip="Black Friday peak" data-tip-example="Huge peak — note how horizontal scaling keeps per-server load manageable.">Black Friday 23k</button>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Controls</h3>
+          <label>Incoming traffic — <span id="trafficVal">4000</span> RPS
+            <input type="range" id="traffic" min="0" max="24000" step="200" value="4000"
+              data-tip="How many requests per second reach your system."
+              data-tip-example="A viral tweet can multiply traffic in seconds.">
+          </label>
+          <label>Number of servers — <span id="serversVal">2</span>
+            <input type="range" id="numServers" min="1" max="10" value="2"
+              data-tip="Horizontal scaling: add identical app servers behind a load balancer."
+              data-tip-example="Stateless servers can be added or removed freely.">
+          </label>
+          <label>Capacity per server — <span id="capVal">2000</span> RPS
+            <input type="range" id="capacity" min="500" max="8000" step="250" value="2000"
+              data-tip="Vertical scaling: increase CPU/RAM so each server handles more RPS."
+              data-tip-example="A bigger machine can handle more, but you eventually hit a hardware ceiling.">
+          </label>
+          <div class="stat-row">
+            <div class="stat" data-tip="Total throughput if every server runs at full capacity." data-tip-example="Servers × capacity per server.">
+              <span>Total capacity</span><strong id="totalCap">4000</strong>
+            </div>
+            <div class="stat" data-tip="Traffic ÷ total capacity. Above 100% means dropped requests." data-tip-example="Keep utilisation under ~70% to leave headroom for spikes.">
+              <span>Utilisation</span><strong id="util">100%</strong>
+            </div>
+          </div>
+          <div id="scaleStatus" class="status warn">—</div>
+        </div>
+        <div class="card">
+          <h3>Cluster</h3>
+          <div id="cluster" class="cluster"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         02 LOAD BALANCING
+    ============================================================ -->
+    <section id="lb" class="module">
+      <h1>Load Balancing</h1>
+      <p class="lead">One entry point that spreads requests across many servers — and removes failed ones.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          A load balancer sits in front of your servers and chooses where each request goes.
+          Good balancing keeps every server at a similar load, so no single box becomes the bottleneck.
+          In real systems it also does <b>health checks</b>: if a server dies, it is removed from rotation.
+        </p>
+        <ul>
+          <li><b>Round Robin</b> — rotate through servers in order. Simple, but ignores server speed.</li>
+          <li><b>Least Connections</b> — send to whoever has the fewest active requests. Naturally avoids slow servers.</li>
+          <li><b>Random</b> — cheap, good enough at scale.</li>
+          <li><b>Weighted</b> — stronger servers receive more traffic.</li>
+          <li><b>Try it:</b> switch algorithms and watch the bars. Then <b>click a server</b> to take it down — traffic reroutes to healthy servers.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="NGINX is a widely used reverse proxy and load balancer." data-tip-example="Supports round robin, least connections, IP hash and health checks."><b>NGINX</b></span>
+          <span class="example-pill" data-tip="AWS Application Load Balancer distributes traffic across targets and performs health checks." data-tip-example="Unhealthy targets are automatically removed from the target group."><b>AWS ALB</b></span>
+          <span class="example-pill" data-tip="HAProxy is a high-performance load balancer used by many large sites." data-tip-example="Common in on-prem and cloud edge deployments."><b>HAProxy</b></span>
+          <span class="example-pill" data-tip="Envoy is a modern proxy often used as an API gateway and service mesh sidecar." data-tip-example="Supports advanced load balancing and observability."><b>Envoy</b></span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <select id="lbAlgo"
+          data-tip="Choose the load balancing algorithm."
+          data-tip-example="Round Robin is simple; Least Connections adapts to slow servers; Weighted favours stronger boxes.">
+          <option value="rr">Round Robin</option>
+          <option value="lc">Least Connections</option>
+          <option value="random">Random</option>
+          <option value="weighted">Weighted Round Robin</option>
+        </select>
+        <button class="btn primary" id="lbSend" data-tip="Send a single request through the load balancer." data-tip-example="Good for watching one decision at a time.">Send 1 request</button>
+        <button class="btn" id="lbToggle" data-tip="Pause or resume the automatic request stream." data-tip-example="Pause to inspect individual server bars.">Pause</button>
+        <button class="btn danger" id="lbKill" data-tip="Take a random healthy server offline." data-tip-example="The load balancer should stop sending it new traffic.">Kill random server</button>
+        <button class="btn" id="lbRevive" data-tip="Bring all servers back online." data-tip-example="Health checks would add them back to the pool.">Revive all</button>
+      </div>
+
+      <div class="lb-stage" id="lbStage">
+        <div class="lb-node" id="lbNode" data-tip="Load balancer: picks a healthy server for each request." data-tip-example="If a server fails its health check, it is removed from rotation.">⚖️ Load Balancer</div>
+        <div class="lb-servers" id="lbServers"></div>
+      </div>
+      <div id="lbStatus" class="status ok">—</div>
+    </section>
+
+    <!-- ============================================================
+         03 CACHING
+    ============================================================ -->
+    <section id="cache" class="module">
+      <h1>Caching · LRU Eviction</h1>
+      <p class="lead">Keep hot data in fast memory so you don't hit the slow database for every request.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          A cache is a small, fast store in front of a slow one. Because memory is limited, when the cache
+          is full you must evict something. <b>LRU (Least Recently Used)</b> evicts whatever hasn't been
+          touched for the longest time — the bet is that recently used data will be needed again soon.
+        </p>
+        <ul>
+          <li><b>Try it:</b> PUT <code>A</code>, <code>B</code>, <code>C</code>, <code>D</code>, then GET <code>A</code>, then PUT <code>E</code>. Because <code>A</code> was just read, <code>B</code> is evicted instead.</li>
+          <li>Every GET on a cached key moves it to the top (most recently used).</li>
+          <li>Lower the capacity slider to see the cache evict multiple items at once.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="Redis is an in-memory data store commonly used as a cache and for sessions." data-tip-example="Supports TTL, LRU/LFU eviction and atomic operations."><b>Redis</b></span>
+          <span class="example-pill" data-tip="Memcached is a classic distributed memory cache used by many web giants." data-tip-example="Facebook used Memcached heavily to reduce database load."><b>Memcached</b></span>
+          <span class="example-pill" data-tip="Browsers and CDNs also cache responses using similar eviction rules." data-tip-example="Cache-Control headers tell browsers how long to keep assets."><b>Browser &amp; CDN cache</b></span>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Operations</h3>
+          <label>Cache capacity — <span id="cacheCapVal">4</span> items
+            <input type="range" id="cacheCapacity" min="1" max="8" value="4"
+              data-tip="How many items fit in the cache before eviction starts."
+              data-tip-example="Lower capacity means more misses but less memory used.">
+          </label>
+          <div class="input-row">
+            <input type="text" id="cacheKey" placeholder="key, e.g. user:42" value="A"
+              data-tip="Type a key name, then press GET or PUT."
+              data-tip-example="Real keys look like user:42 or product:987.">
+            <button class="btn primary" id="cacheGet" data-tip="Read a key from the cache." data-tip-example="If missing, a real app would query the database and maybe populate the cache.">GET</button>
+            <button class="btn" id="cachePut" data-tip="Write a key into the cache." data-tip-example="If the cache is full, the least recently used key is evicted.">PUT</button>
+            <button class="btn" id="cacheRandom" data-tip="Simulate a burst of random cache traffic." data-tip-example="Watch the hit rate change as keys repeat or thrash.">Random burst</button>
+            <button class="btn danger" id="cacheClear" data-tip="Empty the cache and reset hit/miss counters." data-tip-example="Useful when restarting the simulation.">Reset</button>
+          </div>
+          <div class="stat-row">
+            <div class="stat" data-tip="GET requests that found the key in cache." data-tip-example="High hits mean less database load."><span>Hits</span><strong id="cacheHits" style="color:var(--good)">0</strong></div>
+            <div class="stat" data-tip="GET requests that missed the cache." data-tip-example="A miss usually causes a slower database query."><span>Misses</span><strong id="cacheMisses" style="color:var(--bad)">0</strong></div>
+            <div class="stat" data-tip="Hits ÷ (hits + misses)." data-tip-example="Repeating the same keys gives a high hit rate."><span>Hit rate</span><strong id="cacheRate">–</strong></div>
+          </div>
+          <div id="cacheLog" class="log"></div>
+        </div>
+        <div class="card">
+          <h3>Cache</h3>
+          <div class="cache-list" id="cacheList"></div>
+          <div class="cache-note">Top = most recently used · Bottom = next to be evicted</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         04 CDN
+    ============================================================ -->
+    <section id="cdn" class="module">
+      <h1>CDN · Content Delivery Network</h1>
+      <p class="lead">Put copies of your static content close to users so the round trip is short.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          Light takes time to travel. A request from Australia to a server in North America is a
+          long round trip. A <b>CDN</b> keeps copies of images, CSS, JS and video on
+          <b>edge servers</b> around the world, so users fetch from a nearby city instead.
+        </p>
+        <ul>
+          <li><b>Try it:</b> click any region on the map — or use the region buttons above it.</li>
+          <li><b>Notice:</b> the pink dashed arc is a request going all the way to the origin;
+              the green pulse is a short hop to the local edge.</li>
+          <li>The farther you are from the origin, the bigger the CDN win.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="Netflix Open Connect places video caches inside ISPs around the world." data-tip-example="Popular shows are served from a nearby Open Connect appliance, not Netflix's main data centres."><b>Netflix</b> Open Connect</span>
+          <span class="example-pill" data-tip="Cloudflare runs a massive edge network that caches and protects websites." data-tip-example="Static assets are served from the closest Cloudflare data centre."><b>Cloudflare</b> edge</span>
+          <span class="example-pill" data-tip="Akamai pioneered CDN technology and serves a huge fraction of global web traffic." data-tip-example="Large software downloads and media are delivered from Akamai edges."><b>Akamai</b></span>
+          <span class="example-pill" data-tip="Amazon CloudFront integrates with S3 origins and AWS edge locations." data-tip-example="A common pattern: S3 stores files, CloudFront delivers them globally."><b>CloudFront</b></span>
+        </div>
+      </div>
+
+      <div class="region-chips" id="cdnChips"></div>
+      <div class="cdn-wrap">
+        <svg id="cdnSvg" viewBox="0 0 800 430" aria-label="World map with CDN regions"></svg>
+      </div>
+      <div class="card" id="cdnResult">
+        <h3>Latency comparison</h3>
+        <p class="hint" style="margin:0">Click a region on the map or a button above.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         05 REPLICATION
+    ============================================================ -->
+    <section id="replication" class="module">
+      <h1>Database Replication</h1>
+      <p class="lead">One primary accepts writes; many replicas serve reads.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          Most systems are <b>read-heavy</b> — often 100 reads for every 1 write. One database can't
+          serve them all, so you copy the data to several <b>replicas</b>. The <b>primary</b> accepts
+          writes and streams every change to replicas. Reads go to any replica, spreading the load.
+        </p>
+        <ul>
+          <li><b>Try it:</b> press “Send WRITE” — the write lands on the primary, then replicates out after a delay.</li>
+          <li><b>Click the primary</b> to send a write; <b>click a replica</b> to send a read.</li>
+          <li><b>Replication lag:</b> replicas are usually asynchronous. A read right after a write can return stale data — that's <i>eventual consistency</i>.</li>
+          <li>Set lag to 0 ms to simulate synchronous replication: reads are always fresh, but writes wait for replicas.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="MySQL read replicas copy the primary's binary log to serve read queries." data-tip-example="A common pattern: writes to primary, reads from replicas."><b>MySQL</b> read replicas</span>
+          <span class="example-pill" data-tip="PostgreSQL streaming replication ships WAL records to standby servers." data-tip-example="Standbys can serve reads and take over if primary fails."><b>PostgreSQL</b> streaming</span>
+          <span class="example-pill" data-tip="DynamoDB global tables replicate data across AWS regions automatically." data-tip-example="Each region has replicas, so users read locally with eventual consistency."><b>DynamoDB</b> global tables</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn primary" id="repWrite" data-tip="Send a write to the primary database." data-tip-example="Writes must go to the primary; replicas receive the change afterwards.">Send WRITE</button>
+        <button class="btn" id="repRead" data-tip="Send a read to one of the replicas." data-tip-example="Reads are spread across replicas to scale read-heavy workloads.">Send READ</button>
+        <button class="btn" id="repAuto" data-tip="Toggle a stream of automatic reads and writes." data-tip-example="Watch how reads are distributed while writes propagate.">Auto traffic: OFF</button>
+        <label>Replication lag — <span id="repLag">220 ms</span>
+          <input type="range" id="repLagSlider" min="0" max="600" step="20" value="220"
+            data-tip="How long replicas take to receive a write."
+            data-tip-example="0 ms = synchronous (fresh but slower writes); 600 ms = high lag, more stale reads.">
+        </label>
+      </div>
+
+      <div class="rep-stage" id="repStage">
+        <svg class="rep-svg" id="repSvg"></svg>
+        <div class="rep-node client" id="repClient" style="left:12%;top:12%"
+          data-tip="Client: sends writes and reads." data-tip-example="Click the primary to write, or a replica to read.">Client</div>
+        <div class="rep-node master" id="repMaster" style="left:62%;top:12%"
+          data-tip="Primary: accepts all writes and streams changes to replicas."
+          data-tip-example="Click to send a write. If the primary dies, writes stop until failover.">Primary (writes)</div>
+        <div class="rep-node replica" id="rep1" style="left:18%;top:72%"
+          data-tip="Replica 1: serves reads and copies changes from the primary."
+          data-tip-example="May lag slightly behind the primary. Click to send a read.">Replica 1</div>
+        <div class="rep-node replica" id="rep2" style="left:50%;top:72%"
+          data-tip="Replica 2: serves reads and copies changes from the primary."
+          data-tip-example="Reads are load-balanced across replicas. Click to send a read.">Replica 2</div>
+        <div class="rep-node replica" id="rep3" style="left:82%;top:72%"
+          data-tip="Replica 3: serves reads and copies changes from the primary."
+          data-tip-example="More replicas = more read capacity. Click to send a read.">Replica 3</div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat" data-tip="Writes sent to the primary." data-tip-example="All writes go through the primary to keep ordering."><span>Writes</span><strong id="repWrites">0</strong></div>
+        <div class="stat" data-tip="Reads distributed across replicas." data-tip-example="Read-heavy apps scale by adding replicas."><span>Reads</span><strong id="repReads">0</strong></div>
+        <div class="stat" data-tip="How far replicas are behind the primary." data-tip-example="Higher lag increases the chance of stale reads."><span>Replication lag</span><strong id="repLagStat">220 ms</strong></div>
+      </div>
+      <div id="repStatus" class="status warn">—</div>
+      <div id="repLog" class="log"></div>
+    </section>
+
+    <!-- ============================================================
+         06 SHARDING
+    ============================================================ -->
+    <section id="sharding" class="module">
+      <h1>Sharding &amp; Consistent Hashing</h1>
+      <p class="lead">Split data across many nodes — and choose carefully how you route keys.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          When one database can't hold or serve all the data, you <b>shard</b> it: each node owns a slice.
+          The key question is <i>which node owns which key?</i>
+        </p>
+        <ul>
+          <li><b>Modulo hashing:</b> <code>node = hash(key) % N</code>. Fast and even — but change N and almost every key moves. Watch “keys reassigned” jump to ~100%.</li>
+          <li><b>Consistent hashing:</b> nodes and keys live on a ring; a key belongs to the first node clockwise. Add or remove a node and only ~1/N of keys move.</li>
+          <li><b>Try it:</b> switch modes, then click “+ Add Node” and “− Remove Node” and compare the percentage.</li>
+          <li><b>Click a node</b> on the ring to highlight all keys it owns.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="Cassandra uses consistent hashing to distribute partitions across nodes in a ring." data-tip-example="Adding a node only moves data from its neighbours on the ring."><b>Cassandra</b> ring</span>
+          <span class="example-pill" data-tip="DynamoDB shards data across partitions and uses consistent hashing internally." data-tip-example="Partitions split and move as data grows."><b>DynamoDB</b> partitions</span>
+          <span class="example-pill" data-tip="Redis Cluster uses hash slots (16384 slots) to shard keys across nodes." data-tip-example="Slots are reassigned when nodes join or leave."><b>Redis Cluster</b></span>
+          <span class="example-pill" data-tip="MongoDB uses sharded clusters with a shard key and config servers to route queries." data-tip-example="Choosing a good shard key is critical to avoid hotspots."><b>MongoDB</b> sharding</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <select id="hashMode"
+          data-tip="Modulo hashing is simple but remaps almost all keys when node count changes. Consistent hashing moves only ~1/N."
+          data-tip-example="Switch to Modulo, then add a node — watch keys reassigned spike to near 100%.">
+          <option value="consistent">Consistent Hashing</option>
+          <option value="modulo">Modulo Hashing</option>
+        </select>
+        <button class="btn primary" id="addNode" data-tip="Add a new node to the ring." data-tip-example="Consistent hashing: only keys in the new node's range move.">+ Add Node</button>
+        <button class="btn" id="removeNode" data-tip="Remove the last node from the ring." data-tip-example="Watch how many keys must move to the remaining nodes.">− Remove Node</button>
+        <button class="btn" id="resetRing" data-tip="Reset to 3 nodes and 60 keys." data-tip-example="Useful for comparing modulo vs consistent hashing again.">Reset</button>
+      </div>
+
+      <div id="shardStatus" class="status ok">—</div>
+      <div class="card" style="padding:6px 6px 12px;margin-top:12px;">
+        <svg id="ring" viewBox="0 0 400 400" aria-label="Consistent hashing ring"></svg>
+      </div>
+      <div id="shardInfo">
+        <div class="stat" data-tip="Number of shard nodes currently on the ring." data-tip-example="More nodes = more total capacity."><span>Nodes</span><strong id="shardNodes">3</strong></div>
+        <div class="stat" data-tip="Percentage of keys whose owner changed after the last add/remove." data-tip-example="Consistent hashing keeps this low (~1/N); modulo hashing remaps almost everything."><span>Keys reassigned</span><strong id="shardMoved">0%</strong></div>
+        <div class="stat" data-tip="Total sample keys placed on the ring." data-tip-example="Each dot on the ring is one key."><span>Total keys</span><strong id="shardKeys">60</strong></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         07 CAP THEOREM
+    ============================================================ -->
+    <section id="cap" class="module">
+      <h1>CAP Theorem</h1>
+      <p class="lead">In a distributed system you can only guarantee two of three properties.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          <b>C — Consistency:</b> every read sees the latest write.<br>
+          <b>A — Availability:</b> every request gets a non-error response.<br>
+          <b>P — Partition tolerance:</b> the system keeps working when the network splits.
+        </p>
+        <p>
+          Networks <i>do</i> split, so P is not optional in practice. The real choice is usually
+          <b>CP</b> (refuse or block rather than serve stale data) versus <b>AP</b> (answer with
+          possibly-stale data rather than fail).
+        </p>
+        <ul>
+          <li><b>Try it:</b> click an edge of the triangle to pick two properties — <b>or click a vertex</b> to sacrifice that property.</li>
+          <li><b>Notice:</b> CA means giving up partition tolerance, which only works on a single machine.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="ZooKeeper and etcd are CP systems: during a partition, the minority side rejects requests to stay consistent." data-tip-example="Used for leader election and configuration where correctness matters."><b>ZooKeeper / etcd</b> CP</span>
+          <span class="example-pill" data-tip="Cassandra and DynamoDB are AP systems: they keep answering during partitions and resolve conflicts later." data-tip-example="Great for high availability; reads may occasionally be stale."><b>Cassandra / DynamoDB</b> AP</span>
+          <span class="example-pill" data-tip="A single-node PostgreSQL is CA: consistent and available, but has no partition tolerance because there is only one node." data-tip-example="Once you add replication, partitions become unavoidable."><b>Single-node PostgreSQL</b> CA</span>
+        </div>
+      </div>
+
+      <svg id="capSvg" viewBox="0 0 420 380" aria-label="CAP theorem triangle"></svg>
+      <div class="cap-buttons">
+        <button class="btn cap-choice" data-choice="CA" data-tip="Choose Consistency + Availability (drop Partition tolerance)." data-tip-example="Only practical on a single machine: PostgreSQL single node.">CA · Single node</button>
+        <button class="btn cap-choice" data-choice="CP" data-tip="Choose Consistency + Partition tolerance (drop Availability)." data-tip-example="ZooKeeper / etcd: minority side rejects requests during a partition.">CP · Correct but may block</button>
+        <button class="btn cap-choice" data-choice="AP" data-tip="Choose Availability + Partition tolerance (drop Consistency)." data-tip-example="Cassandra / DynamoDB: always answers, may return stale data.">AP · Always on, eventual</button>
+      </div>
+      <div class="card" id="capInfo">
+        <h3>Pick two</h3>
+        <p class="hint" style="margin:0">Click an edge — or a vertex — of the triangle above.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         08 MESSAGE QUEUE
+    ============================================================ -->
+    <section id="queue" class="module">
+      <h1>Message Queues</h1>
+      <p class="lead">Decouple producers from consumers and absorb traffic spikes.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          Instead of doing slow work during a request (send email, resize image, update search index),
+          the app pushes a <b>message</b> to a queue and returns immediately. <b>Workers</b> pull
+          messages and do the slow work later. The queue also buffers bursts so workers aren't overwhelmed.
+        </p>
+        <ul>
+          <li><b>Try it:</b> set producers to 5 and consumers to 1 — the queue fills up. That's <b>backpressure</b>.</li>
+          <li>Then raise consumers to 5 and watch it drain.</li>
+          <li>Balanced producers and consumers keep the queue short and latency low.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="Kafka is a distributed event streaming platform used for high-throughput queues and logs." data-tip-example="Uber uses Kafka for trip events, analytics and real-time processing."><b>Kafka</b></span>
+          <span class="example-pill" data-tip="RabbitMQ is a traditional message broker with flexible routing." data-tip-example="Common for task queues and decoupling microservices."><b>RabbitMQ</b></span>
+          <span class="example-pill" data-tip="AWS SQS is a managed queue service with at-least-once delivery." data-tip-example="Often paired with Lambda or worker fleets for background jobs."><b>AWS SQS</b></span>
+          <span class="example-pill" data-tip="Netflix uses queues for encoding jobs, recommendations and async workflows." data-tip-example="A video upload triggers async encoding jobs in the background."><b>Netflix</b> async jobs</span>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset mq-preset active" data-prod="2" data-cons="2" data-tip="Balanced producers and consumers." data-tip-example="Queue stays short; workers keep up with traffic.">Balanced</button>
+        <button class="preset mq-preset" data-prod="5" data-cons="1" data-tip="Traffic spike: many producers, few consumers." data-tip-example="Backlog grows — that's backpressure protecting your workers.">Spike</button>
+        <button class="preset mq-preset" data-prod="1" data-cons="5" data-tip="Drain mode: more consumers than producers." data-tip-example="Workers catch up and clear the backlog.">Drain</button>
+        <button class="preset mq-preset" data-prod="0" data-cons="0" data-tip="Stop all traffic." data-tip-example="Good for resetting the simulation.">Stop</button>
+      </div>
+
+      <div class="toolbar">
+        <label>Producers — <span id="mqProducersVal">2</span>
+          <input type="range" id="mqProducers" min="0" max="5" value="2"
+            data-tip="Number of producers publishing messages."
+            data-tip-example="Each producer adds ~3 messages/second.">
+        </label>
+        <label>Consumers — <span id="mqConsumersVal">2</span>
+          <input type="range" id="mqConsumers" min="0" max="5" value="2"
+            data-tip="Number of workers consuming messages."
+            data-tip-example="Each consumer processes ~3 messages/second.">
+        </label>
+      </div>
+
+      <div class="mq-stage">
+        <div class="mq-box" data-tip="Producers create messages and push them into the queue."
+          data-tip-example="A web request might enqueue an email job and respond immediately.">📤<br>Producers</div>
+        <div class="mq-queue" id="mqQueue"
+          data-tip="Messages waiting to be processed."
+          data-tip-example="If producers outrun consumers, this backlog grows — that's backpressure.">
+          <div class="mq-dots" id="mqDots"></div>
+          <div class="mq-overflow" id="mqOverflow"></div>
+        </div>
+        <div class="mq-box" data-tip="Consumers pull messages and do the slow work asynchronously."
+          data-tip-example="Workers scale independently of the web servers.">📥<br>Consumers</div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat" data-tip="Messages currently waiting in the queue." data-tip-example="Depth grows when producers outpace consumers."><span>Queue depth</span><strong id="mqDepth">0</strong></div>
+        <div class="stat" data-tip="Messages added per second." data-tip-example="Producers × 3 messages/s."><span>Produced / s</span><strong id="mqProd">0</strong></div>
+        <div class="stat" data-tip="Messages processed per second." data-tip-example="Consumers × 3 messages/s."><span>Consumed / s</span><strong id="mqCons">0</strong></div>
+      </div>
+      <div id="mqStatus" class="status ok">—</div>
+    </section>
+
+    <!-- ============================================================
+         09 RATE LIMITING
+    ============================================================ -->
+    <section id="ratelimit" class="module">
+      <h1>Rate Limiting · Token Bucket</h1>
+      <p class="lead">Protect your service by capping how many requests each client can make.</p>
+
+      <div class="explain">
+        <h4>The idea</h4>
+        <p>
+          In the <b>token bucket</b> algorithm, tokens drip into a bucket at a fixed rate, up to a
+          maximum capacity. Each request must take one token. No token → reject with
+          <code>429 Too Many Requests</code>.
+        </p>
+        <ul>
+          <li><b>Refill rate</b> = your sustained allowed rate (e.g. 5 req/s).</li>
+          <li><b>Capacity</b> = how big a burst you'll tolerate (e.g. 10 requests at once).</li>
+          <li><b>Try it:</b> set request rate to 20/s with refill 5/s — many requests get rejected.</li>
+          <li><b>Then</b> press “Send burst” to see that a full bucket allows a short burst before rejecting.</li>
+        </ul>
+        <div class="examples">
+          <span class="example-pill" data-tip="Stripe's API enforces rate limits per account and returns 429 when you exceed them." data-tip-example="Limits protect the platform from abuse and runaway clients."><b>Stripe API</b></span>
+          <span class="example-pill" data-tip="GitHub API allows 5,000 requests per hour for authenticated users." data-tip-example="Rate limit headers tell clients how many requests remain."><b>GitHub API</b></span>
+          <span class="example-pill" data-tip="Cloudflare applies rate limiting at the edge to stop abuse and DDoS." data-tip-example="Edge rate limits block bad traffic before it reaches your origin."><b>Cloudflare</b></span>
+          <span class="example-pill" data-tip="Fixed-window counters are simpler but allow double bursts at window boundaries." data-tip-example="Token bucket is smoother and tolerates controlled bursts."><b>Fixed window</b> vs bucket</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label>Refill — <span id="rlRateVal">5</span>/s
+          <input type="range" id="rlRate" min="1" max="20" value="5"
+            data-tip="How many tokens are added per second — your sustained allowed rate."
+            data-tip-example="GitHub API allows 5,000 requests/hour per token.">
+        </label>
+        <label>Capacity — <span id="rlCapVal">10</span>
+          <input type="range" id="rlCap" min="1" max="30" value="10"
+            data-tip="Maximum tokens that can accumulate — controls burst allowance."
+            data-tip-example="A full bucket lets an idle client burst up to capacity requests.">
+        </label>
+        <label>Request rate — <span id="rlReqVal">8</span>/s
+          <input type="range" id="rlReq" min="1" max="30" value="8"
+            data-tip="How many requests clients send per second."
+            data-tip-example="If request rate > refill rate, the bucket eventually empties and rejects.">
+        </label>
+        <button class="btn primary" id="rlBurst"
+          data-tip="Fire a burst equal to bucket capacity right now."
+          data-tip-example="A burst right after idle is allowed because the bucket is full — token bucket tolerates bursts.">Send burst</button>
+        <button class="btn danger" id="rlReset" data-tip="Reset counters and refill the bucket." data-tip-example="Good for trying a new traffic pattern.">Reset</button>
+      </div>
+
+      <div class="bucket-wrap" id="bucketWrap"
+        data-tip="Each filled dot is a token. Requests spend one token; when empty, new requests are rejected."
+        data-tip-example="Stripe and GitHub limit API calls with similar bucket-style limiters.">
+        <div class="bucket" id="bucket"></div>
+        <div class="bucket-label">Token bucket</div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat" data-tip="Requests allowed through the limiter." data-tip-example="Each allowed request consumed one token."><span>Allowed</span><strong id="rlAllowed" style="color:var(--good)">0</strong></div>
+        <div class="stat" data-tip="Requests rejected with HTTP 429." data-tip-example="Happens when the bucket is empty."><span>Rejected (429)</span><strong id="rlRejected" style="color:var(--bad)">0</strong></div>
+        <div class="stat" data-tip="Tokens currently available in the bucket." data-tip-example="Refills at the configured rate up to capacity."><span>Tokens now</span><strong id="rlTokens">10</strong></div>
+      </div>
+      <div id="rlStatus" class="status ok">—</div>
+    </section>
+
+    <!-- ============================================================
+         10 ARCHITECTURE
+    ============================================================ -->
+    <section id="architecture" class="module">
+      <h1>Putting It All Together</h1>
+      <p class="lead">Every concept you just explored, combined into one typical scalable web architecture.</p>
+
+      <div class="explain">
+        <div class="explain-head">
+          <div>
+            <h4>How to read it</h4>
+            <p>
+              Follow a request from left to right: the user hits a <b>CDN</b> for static assets and a
+              <b>load balancer</b> for API calls. The balancer picks an <b>app server</b>. The app checks
+              the <b>cache</b>, writes to the <b>primary database</b>, reads from <b>replicas</b>,
+              pushes slow work to a <b>queue</b> handled by <b>workers</b>, and stores files in
+              <b>object storage</b>.
+            </p>
+            <ul>
+              <li><b>Try it:</b> click any box to learn what it does and why it's there.</li>
+              <li><b>Press “Simulate request flow”</b> to watch a request travel through the whole system.</li>
+            </ul>
+            <div class="examples">
+              <span class="example-pill" data-tip="Netflix combines CDN video delivery, microservices, caches, queues and databases." data-tip-example="Open Connect delivers video; microservices handle recommendations, billing, etc."><b>Netflix</b> architecture</span>
+              <span class="example-pill" data-tip="Uber's dispatch and trip services rely heavily on queues, caching and sharded storage." data-tip-example="Trip events are streamed through Kafka to many consumers."><b>Uber</b> dispatch</span>
+              <span class="example-pill" data-tip="Shopify scales read-heavy storefronts with caches, replicas and async workers." data-tip-example="Storefront reads come from caches/replicas; orders write to primary."><b>Shopify</b> storefront</span>
+            </div>
+          </div>
+          <svg class="wire-mini" viewBox="0 0 200 120" aria-hidden="true">
+            <rect x="8" y="14" width="58" height="34" rx="6" class="wire-box"/>
+            <path d="M31 9 L44 17 H18 Z" class="wire-box"/>
+            <line x1="66" y1="31" x2="96" y2="31" class="wire-line"/>
+            <rect x="96" y="14" width="48" height="26" rx="5" class="wire-box"/>
+            <line x1="37" y1="48" x2="37" y2="84" class="wire-line"/>
+            <line x1="37" y1="84" x2="86" y2="84" class="wire-line"/>
+            <rect x="86" y="68" width="52" height="30" rx="5" class="wire-box"/>
+            <circle cx="172" cy="80" r="14" class="wire-dot"/>
+            <path d="M160 104 L188 104" class="wire-line"/>
+            <path d="M160 46 L184 46" class="wire-line"/>
+            <circle cx="152" cy="46" r="3" class="wire-dot"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn primary" id="simulateBtn"
+          data-tip="Animate one request through the architecture and log each step."
+          data-tip-example="Shows how CDN, LB, app server, cache, DB, queue, workers and storage cooperate.">▶ Simulate request flow</button>
+        <span class="hint">Click nodes for details · hover for quick tips</span>
+      </div>
+
+      <div class="arch-layout">
+        <div class="arch-svg-wrap">
+          <svg id="archSvg" viewBox="0 0 920 500" aria-label="Full system architecture diagram"></svg>
+        </div>
+        <div>
+          <div class="card" id="archInfo" style="margin-bottom:15px;">
+            <h3>Component details</h3>
+            <p class="hint" style="margin:0">Click a component in the diagram.</p>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <h3>Request log</h3>
+            <div class="arch-log" id="archLog">
+              <div class="arch-log-item info"><span class="dot"></span>Press “Simulate request flow” to watch a request travel through the system.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="tooltip" class="tooltip" role="status"></div>
+
+<script>
+/* ============================================================
+   HELPERS
+============================================================ */
+const $  = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+function svgEl(tag, attrs = {}) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function moduleActive(id) {
+  const el = document.getElementById(id);
+  return !!el && el.classList.contains('active');
+}
+
+/* ============================================================
+   GLOBAL TOOLTIP (hover + keyboard focus + touch)
+============================================================ */
+(function () {
+  const tooltip = document.getElementById('tooltip');
+  let visible = false;
+
+  function render(el, x, y) {
+    const title = el.getAttribute('data-tip');
+    if (!title) return;
+    const ex = el.getAttribute('data-tip-example');
+    tooltip.innerHTML =
+      '<div class="tip-title">' + title + '</div>' +
+      (ex ? '<div class="tip-example"><b>Example:</b> ' + ex + '</div>' : '');
+    tooltip.classList.add('show');
+    visible = true;
+    move(x, y);
+  }
+
+  function move(x, y) {
+    if (!visible) return;
+    const pad = 14;
+    const r = tooltip.getBoundingClientRect();
+    let left = x + pad;
+    let top  = y + pad;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - pad;
+    if (top + r.height > window.innerHeight - 8) top = y - r.height - pad;
+    if (left < 8) left = 8;
+    if (top < 8) top = 8;
+    tooltip.style.left = left + 'px';
+    tooltip.style.top  = top + 'px';
+  }
+
+  function hide() {
+    tooltip.classList.remove('show');
+    visible = false;
+  }
+
+  function closestTip(target) {
+    return target && target.closest ? target.closest('[data-tip]') : null;
+  }
+
+  document.addEventListener('mouseover', e => {
+    const el = closestTip(e.target);
+    if (el && (!e.relatedTarget || !el.contains(e.relatedTarget))) {
+      render(el, e.clientX, e.clientY);
+    }
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (visible) move(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('mouseout', e => {
+    const el = closestTip(e.target);
+    if (el && (!e.relatedTarget || !el.contains(e.relatedTarget))) hide();
+  });
+
+  document.addEventListener('focusin', e => {
+    const el = closestTip(e.target);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      render(el, r.left + r.width / 2, r.bottom);
+    }
+  });
+
+  document.addEventListener('focusout', () => hide());
+
+  // Touch: show tooltip briefly on tap
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') {
+      const el = closestTip(e.target);
+      if (el) {
+        render(el, e.clientX, e.clientY);
+        setTimeout(hide, 2200);
+      }
+    }
+  });
+})();
+
+/* ============================================================
+   THEME TOGGLE
+============================================================ */
+(function () {
+  const btn = document.getElementById('themeToggle');
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+  }
+  btn.addEventListener('click', () => {
+    const cur = document.documentElement.dataset.theme || 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try { localStorage.setItem('sd-theme', next); } catch (err) {}
+  });
+  let saved = null;
+  try { saved = localStorage.getItem('sd-theme'); } catch (err) {}
+  setTheme(saved || 'light');
+})();
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+document.querySelectorAll('#nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+    const target = document.getElementById(btn.dataset.target);
+    target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.dispatchEvent(new CustomEvent('moduleShown', { detail: btn.dataset.target }));
+  });
+});
+
+/* ============================================================
+   01 · SCALING
+============================================================ */
+(function () {
+  const trafficEl = $('#traffic');
+  const serversEl = $('#numServers');
+  const capEl     = $('#capacity');
+  const cluster   = $('#cluster');
+  const statusEl  = $('#scaleStatus');
+
+  function render() {
+    const traffic = +trafficEl.value;
+    const n       = +serversEl.value;
+    const cap     = +capEl.value;
+
+    $('#trafficVal').textContent = traffic.toLocaleString();
+    $('#serversVal').textContent = n;
+    $('#capVal').textContent     = cap.toLocaleString();
+
+    const totalCap = n * cap;
+    const util     = totalCap === 0 ? 0 : traffic / totalCap;
+
+    $('#totalCap').textContent = totalCap.toLocaleString();
+    $('#util').textContent     = Math.round(util * 100) + '%';
+
+    cluster.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const load = traffic / n;
+      const u    = load / cap;
+      const pct  = Math.min(100, u * 100);
+      const color = u > 1 ? 'var(--bad)' : u > 0.7 ? 'var(--warn)' : 'var(--good)';
+
+      const div = document.createElement('div');
+      div.className = 'server' + (u > 1 ? ' over' : '');
+      div.innerHTML =
+        '<div class="server-name">SERVER ' + (i + 1) + '</div>' +
+        '<div class="server-bar"><div class="server-fill" style="width:' + pct +
+          '%;background:' + color + '"></div></div>' +
+        '<div class="server-load">' + Math.round(load).toLocaleString() +
+          ' / ' + cap.toLocaleString() + '</div>';
+
+      div.setAttribute('data-tip',
+        'Server ' + (i + 1) + ': ' + Math.round(load).toLocaleString() +
+        ' RPS of ' + cap.toLocaleString() + ' capacity (' + Math.round(u * 100) + '% load).');
+      div.setAttribute('data-tip-example',
+        u > 1
+          ? 'Overloaded servers drop requests — add capacity or more servers.'
+          : 'Horizontal scaling spreads the same traffic across identical servers.');
+
+      cluster.appendChild(div);
+    }
+
+    if (util > 1) {
+      const dropped = Math.round(traffic - totalCap);
+      statusEl.className = 'status bad';
+      statusEl.textContent = '✕ Overloaded — ' + dropped.toLocaleString() +
+        ' RPS dropped. Add servers or raise capacity per server.';
+    } else if (util > 0.7) {
+      statusEl.className = 'status warn';
+      statusEl.textContent = '⚠ Near capacity — ' + Math.round(util * 100) +
+        '% utilised. Headroom is thin.';
+    } else {
+      statusEl.className = 'status ok';
+      statusEl.textContent = '✓ Healthy — ' + Math.round((1 - util) * 100) +
+        '% headroom available.';
+    }
+  }
+
+  [trafficEl, serversEl, capEl].forEach(el => el.addEventListener('input', render));
+
+  $$('#scaling .preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      trafficEl.value = btn.dataset.traffic;
+      if (btn.dataset.servers) serversEl.value = btn.dataset.servers;
+      $$('#scaling .preset').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  render();
+})();
+
+/* ============================================================
+   02 · LOAD BALANCING
+============================================================ */
+(function () {
+  const stage       = $('#lbStage');
+  const serversWrap = $('#lbServers');
+  const lbNode      = $('#lbNode');
+  const algoEl      = $('#lbAlgo');
+  const toggleBtn   = $('#lbToggle');
+  const statusEl    = $('#lbStatus');
+
+  const SPECS = [
+    { speed: 650,  weight: 1 },
+    { speed: 1050, weight: 2 },
+    { speed: 480,  weight: 1 },
+    { speed: 900,  weight: 3 },
+    { speed: 1250, weight: 1 },
+    { speed: 580,  weight: 2 }
+  ];
+
+  const servers = SPECS.map((sp, i) => ({
+    id: i + 1, speed: sp.speed, weight: sp.weight,
+    conn: 0, cw: 0, healthy: true, el: null, fill: null, count: null, healthEl: null
+  }));
+
+  servers.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'lb-server';
+    div.innerHTML =
+      '<div class="lb-srv-head">' +
+        '<span class="lb-srv-name">S' + s.id + '</span>' +
+        '<span class="lb-srv-health"></span>' +
+      '</div>' +
+      '<div class="lb-srv-bar"><div class="lb-srv-fill"></div></div>' +
+      '<div class="lb-srv-count">0</div>';
+    serversWrap.appendChild(div);
+
+    s.el       = div;
+    s.fill     = div.querySelector('.lb-srv-fill');
+    s.count    = div.querySelector('.lb-srv-count');
+    s.healthEl = div.querySelector('.lb-srv-health');
+
+    div.addEventListener('click', () => {
+      s.healthy = !s.healthy;
+      if (!s.healthy) s.conn = 0;
+      updateCards();
+    });
+  });
+
+  let rrIndex = 0;
+  let running = true;
+
+  function pickServer() {
+    const healthy = servers.filter(s => s.healthy);
+    if (!healthy.length) return null;
+
+    const algo = algoEl.value;
+
+    if (algo === 'rr') {
+      for (let i = 0; i < servers.length; i++) {
+        const s = servers[rrIndex % servers.length];
+        rrIndex++;
+        if (s.healthy) return s;
+      }
+      return healthy[0];
+    }
+
+    if (algo === 'lc') {
+      return healthy.reduce((a, b) => (a.conn <= b.conn ? a : b), healthy[0]);
+    }
+
+    if (algo === 'random') {
+      return healthy[Math.floor(Math.random() * healthy.length)];
+    }
+
+    // Smooth weighted round robin over healthy servers
+    let total = 0;
+    let best = null;
+    healthy.forEach(s => {
+      s.cw += s.weight;
+      total += s.weight;
+      if (best === null || s.cw > best.cw) best = s;
+    });
+    best.cw -= total;
+    return best;
+  }
+
+  function updateCards() {
+    servers.forEach(s => {
+      s.count.textContent = s.conn;
+      s.fill.style.width = Math.min(100, s.conn * 12) + '%';
+      s.fill.style.background = !s.healthy
+        ? 'var(--muted)'
+        : s.conn > 6 ? 'var(--bad)' : s.conn > 3 ? 'var(--warn)' : 'var(--accent)';
+
+      s.el.classList.toggle('dead', !s.healthy);
+      s.healthEl.classList.toggle('down', !s.healthy);
+
+      s.el.setAttribute('data-tip',
+        'S' + s.id + ' · ' + s.speed + ' ms response · weight ' + s.weight +
+        ' · ' + s.conn + ' active · ' + (s.healthy ? 'healthy' : 'DOWN') +
+        ' — click to ' + (s.healthy ? 'take down' : 'revive') + '.');
+      s.el.setAttribute('data-tip-example',
+        s.healthy
+          ? 'Health checks remove failed servers from the load balancer pool.'
+          : 'Unhealthy servers receive no new traffic until revived.');
+    });
+
+    const healthy = servers.filter(s => s.healthy).length;
+    if (healthy === 0) {
+      statusEl.className = 'status bad';
+      statusEl.textContent = '✕ All servers are down — click a server to revive it and resume traffic.';
+    } else if (healthy < servers.length) {
+      statusEl.className = 'status warn';
+      statusEl.textContent = '⚠ ' + (servers.length - healthy) +
+        ' server(s) down — traffic is being rerouted to ' + healthy + ' healthy server(s).';
+    } else {
+      statusEl.className = 'status ok';
+      statusEl.textContent = '✓ All servers healthy — requests are distributed by ' +
+        algoEl.options[algoEl.selectedIndex].text + '.';
+    }
+  }
+
+  function flyPacket(fromEl, toEl, dur) {
+    const stageRect = stage.getBoundingClientRect();
+    const a = fromEl.getBoundingClientRect();
+    const b = toEl.getBoundingClientRect();
+
+    const startX = a.left + a.width / 2 - stageRect.left;
+    const startY = a.bottom - stageRect.top;
+    const endX   = b.left + b.width / 2 - stageRect.left;
+    const endY   = b.top - stageRect.top;
+
+    const dot = document.createElement('div');
+    dot.className = 'packet';
+    dot.style.transitionDuration = dur + 'ms';
+    dot.style.left = startX + 'px';
+    dot.style.top  = startY + 'px';
+    stage.appendChild(dot);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      dot.style.left = endX + 'px';
+      dot.style.top  = endY + 'px';
+    }));
+
+    setTimeout(() => dot.remove(), dur + 80);
+  }
+
+  function dispatch(force) {
+    if (!force && !running) return;
+    const s = pickServer();
+    if (!s) {
+      updateCards();
+      return;
+    }
+
+    s.conn++;
+    updateCards();
+    s.el.classList.add('hit');
+    setTimeout(() => s.el.classList.remove('hit'), 180);
+
+    flyPacket(lbNode, s.el, 380);
+
+    setTimeout(() => {
+      s.conn = Math.max(0, s.conn - 1);
+      updateCards();
+    }, 380 + s.speed);
+  }
+
+  setInterval(() => {
+    if (moduleActive('lb')) dispatch(false);
+  }, 85);
+
+  $('#lbSend').addEventListener('click', () => dispatch(true));
+
+  toggleBtn.addEventListener('click', () => {
+    running = !running;
+    toggleBtn.textContent = running ? 'Pause' : 'Resume';
+  });
+
+  $('#lbKill').addEventListener('click', () => {
+    const healthy = servers.filter(s => s.healthy);
+    if (!healthy.length) return;
+    const s = healthy[Math.floor(Math.random() * healthy.length)];
+    s.healthy = false;
+    s.conn = 0;
+    updateCards();
+  });
+
+  $('#lbRevive').addEventListener('click', () => {
+    servers.forEach(s => s.healthy = true);
+    updateCards();
+  });
+
+  algoEl.addEventListener('change', () => {
+    servers.forEach(s => s.cw = 0);
+    rrIndex = 0;
+    updateCards();
+  });
+
+  updateCards();
+})();
+
+/* ============================================================
+   03 · LRU CACHE
+============================================================ */
+(function () {
+  const CAP_MAX_DEFAULT = 4;
+  let CAP = CAP_MAX_DEFAULT;
+  let cache = [];   // MRU first
+  let hits = 0, misses = 0;
+
+  const listEl   = $('#cacheList');
+  const logEl    = $('#cacheLog');
+  const keyEl    = $('#cacheKey');
+  const hitsEl   = $('#cacheHits');
+  const missesEl = $('#cacheMisses');
+  const rateEl   = $('#cacheRate');
+  const capEl    = $('#cacheCapacity');
+  const capValEl = $('#cacheCapVal');
+
+  function log(msg, cls) {
+    const d = document.createElement('div');
+    d.className = cls || '';
+    d.textContent = msg;
+    logEl.prepend(d);
+    while (logEl.children.length > 9) logEl.lastChild.remove();
+  }
+
+  function render() {
+    listEl.innerHTML = '';
+    cache.forEach((k, i) => {
+      const d = document.createElement('div');
+      d.className = 'cache-item';
+      const tag = i === 0 ? 'MRU' : i === cache.length - 1 ? 'next evict' : 'cached';
+      d.innerHTML = '<span>' + k + '</span><span class="cache-tag">' + tag + '</span>';
+
+      const pos = i === 0
+        ? 'most recently used — safe from eviction'
+        : i === cache.length - 1
+          ? 'least recently used — next to be evicted'
+          : 'position ' + (i + 1) + ' of ' + CAP;
+
+      d.setAttribute('data-tip', 'Key "' + k + '" — ' + pos + '.');
+      d.setAttribute('data-tip-example',
+        'LRU evicts the item that has gone unused the longest — recently read keys stay hot.');
+      listEl.appendChild(d);
+    });
+
+    if (!cache.length) {
+      listEl.innerHTML = '<div class="cache-note">Cache is empty — PUT something.</div>';
+    }
+
+    hitsEl.textContent   = hits;
+    missesEl.textContent = misses;
+    const total = hits + misses;
+    rateEl.textContent = total ? Math.round((hits / total) * 100) + '%' : '–';
+  }
+
+  function get(key) {
+    const idx = cache.indexOf(key);
+    if (idx === -1) {
+      misses++;
+      log('GET ' + key + ' → MISS (would hit the slow database)', 'miss');
+    } else {
+      hits++;
+      cache.splice(idx, 1);
+      cache.unshift(key);
+      log('GET ' + key + ' → HIT (moved to most-recently-used)', 'hit');
+    }
+    render();
+  }
+
+  function put(key) {
+    const idx = cache.indexOf(key);
+    if (idx !== -1) cache.splice(idx, 1);
+    cache.unshift(key);
+
+    if (cache.length > CAP) {
+      const evicted = cache.pop();
+      log('PUT ' + key + ' · evicted ' + evicted + ' (least recently used)', 'put');
+    } else {
+      log('PUT ' + key, 'put');
+    }
+    render();
+  }
+
+  $('#cacheGet').addEventListener('click', () => {
+    const k = keyEl.value.trim();
+    if (k) get(k);
+  });
+
+  $('#cachePut').addEventListener('click', () => {
+    const k = keyEl.value.trim();
+    if (k) put(k);
+  });
+
+  keyEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const k = keyEl.value.trim();
+      if (k) get(k);
+    }
+  });
+
+  $('#cacheRandom').addEventListener('click', () => {
+    const keys = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    let i = 0;
+    const timer = setInterval(() => {
+      const k = keys[Math.floor(Math.random() * keys.length)];
+      if (Math.random() < 0.65) get(k); else put(k);
+      if (++i >= 14) clearInterval(timer);
+    }, 110);
+  });
+
+  $('#cacheClear').addEventListener('click', () => {
+    cache = [];
+    hits = 0;
+    misses = 0;
+    logEl.innerHTML = '';
+    log('Cache reset', 'put');
+    render();
+  });
+
+  capEl.addEventListener('input', () => {
+    CAP = +capEl.value;
+    capValEl.textContent = CAP;
+    if (cache.length > CAP) {
+      const evicted = cache.splice(CAP);
+      evicted.forEach(k => log('Capacity lowered → evicted ' + k, 'put'));
+    }
+    render();
+  });
+
+  render();
+})();
+
+/* ============================================================
+   04 · CDN
+============================================================ */
+(function () {
+  const svg = $('#cdnSvg');
+  const chips = $('#cdnChips');
+  const resultEl = $('#cdnResult');
+
+  const regions = [
+    { name: 'North America',  x: 150, y: 155, origin: true },
+    { name: 'South America',  x: 205, y: 300 },
+    { name: 'Europe',         x: 405, y: 130 },
+    { name: 'Africa',         x: 420, y: 260 },
+    { name: 'India',          x: 575, y: 200 },
+    { name: 'Southeast Asia', x: 660, y: 250 },
+    { name: 'Japan',          x: 715, y: 165 },
+    { name: 'Australia',      x: 690, y: 345 }
+  ];
+  const origin = regions[0];
+  let activeRegion = null;
+
+  // Background
+  svg.appendChild(svgEl('rect', {
+    x: 20, y: 20, width: 760, height: 390, rx: 22, class: 'cdn-bg'
+  }));
+
+  // Faint grid
+  for (let gx = 60; gx < 780; gx += 80) {
+    svg.appendChild(svgEl('line', {
+      x1: gx, y1: 20, x2: gx, y2: 410,
+      stroke: 'var(--border)', 'stroke-width': 1, opacity: .35
+    }));
+  }
+  for (let gy = 60; gy < 410; gy += 80) {
+    svg.appendChild(svgEl('line', {
+      x1: 20, y1: gy, x2: 780, y2: gy,
+      stroke: 'var(--border)', 'stroke-width': 1, opacity: .35
+    }));
+  }
+
+  // Simplified continent blobs
+  const lands = [
+    'M 85 120 Q 128 88 192 102 Q 218 134 202 170 Q 172 196 140 186 Q 105 200 85 164 Z',
+    'M 174 234 Q 206 220 221 250 Q 231 300 206 346 Q 180 360 165 320 Q 155 275 174 234 Z',
+    'M 352 104 Q 400 84 442 104 Q 466 124 446 150 Q 412 160 386 145 Q 354 140 352 104 Z',
+    'M 376 184 Q 420 170 456 194 Q 476 244 450 300 Q 425 346 394 320 Q 370 270 376 184 Z',
+    'M 464 90 Q 560 70 650 94 Q 710 120 720 170 Q 690 210 620 214 Q 560 204 520 184 Q 480 164 464 126 Z',
+    'M 655 300 Q 700 284 735 314 Q 750 350 720 376 Q 680 386 655 355 Q 640 324 655 300 Z'
+  ];
+  lands.forEach(d => svg.appendChild(svgEl('path', { d, class: 'cdn-land' })));
+
+  // Origin
+  const og = svgEl('g');
+  og.appendChild(svgEl('circle', {
+    cx: origin.x, cy: origin.y, r: 14, class: 'cdn-origin'
+  }));
+  const ol = svgEl('text', {
+    x: origin.x, y: origin.y - 25, class: 'cdn-origin-label'
+  });
+  ol.textContent = 'Origin';
+  og.appendChild(ol);
+  og.setAttribute('data-tip', 'Origin server (North America)');
+  og.setAttribute('data-tip-example', 'Without a CDN, every user request travels all the way here — slow for distant regions.');
+  svg.appendChild(og);
+
+  function pos(angle, r) {
+    const rad = angle * Math.PI / 180;
+    return { x: 200 + r * Math.cos(rad), y: 200 + r * Math.sin(rad) };
+  }
+
+  function animateAlong(path, dot, dur) {
+    const len = path.getTotalLength();
+    const t0 = performance.now();
+    function step(t) {
+      const p = Math.min(1, (t - t0) / dur);
+      const pt = path.getPointAtLength(len * p);
+      dot.setAttribute('cx', pt.x);
+      dot.setAttribute('cy', pt.y);
+      if (p < 1) requestAnimationFrame(step);
+      else dot.remove();
+    }
+    requestAnimationFrame(step);
+  }
+
+  function selectRegion(r, animate) {
+    if (activeRegion) activeRegion.classList.remove('active');
+    activeRegion = r.group;
+    if (activeRegion) activeRegion.classList.add('active');
+
+    // Chips active
+    $$('.region-chip', chips).forEach(c => {
+      c.classList.toggle('active', c.dataset.region === r.name);
+    });
+
+    const dx = r.x - origin.x, dy = r.y - origin.y;
+    const dist = Math.hypot(dx, dy);
+    const noCDN   = Math.round(dist * 0.9 + 18);
+    const withCDN = 15 + Math.round(Math.abs(Math.sin(r.x * 0.13)) * 13);
+
+    // clear previous dynamic shapes
+    $$('.dyn', svg).forEach(n => n.remove());
+
+    // Curved arc to origin
+    const mx = (origin.x + r.x) / 2;
+    const my = (origin.y + r.y) / 2 - 60;
+    const path = svgEl('path', {
+      d: 'M ' + origin.x + ' ' + origin.y + ' Q ' + mx + ' ' + my + ' ' + r.x + ' ' + r.y,
+      stroke: 'var(--pink)', 'stroke-width': 2.2, fill: 'none',
+      'stroke-dasharray': '6 6', opacity: .85, class: 'dyn'
+    });
+    svg.appendChild(path);
+
+    // Pulse at selected region
+    const pulse = svgEl('circle', {
+      cx: r.x, cy: r.y, r: 15, fill: 'none',
+      stroke: 'var(--good)', 'stroke-width': 2.4, class: 'dyn'
+    });
+    svg.appendChild(pulse);
+
+    if (animate) {
+      const dot = svgEl('circle', { r: 6, fill: 'var(--pink)', class: 'dyn' });
+      dot.style.filter = 'drop-shadow(0 0 8px var(--pink))';
+      svg.appendChild(dot);
+      animateAlong(path, dot, 1050);
+
+      let p = 0;
+      (function pulseLoop() {
+        p += 0.03;
+        pulse.setAttribute('r', 15 + p * 20);
+        pulse.setAttribute('opacity', Math.max(0, 1 - p));
+        if (p < 1) requestAnimationFrame(pulseLoop);
+        else pulse.remove();
+      })();
+    } else {
+      pulse.setAttribute('opacity', .7);
+      pulse.setAttribute('r', 20);
+    }
+
+    // Small edge label
+    const elab = svgEl('text', {
+      x: r.x, y: r.y - 22, 'text-anchor': 'middle',
+      fill: 'var(--good)', 'font-size': 10.5, 'font-weight': 800,
+      class: 'dyn', 'pointer-events': 'none'
+    });
+    elab.textContent = 'CDN edge';
+    svg.appendChild(elab);
+
+    // Result panel
+    const maxLatency = 520;
+    const noPct = Math.min(100, (noCDN / maxLatency) * 100);
+    const cdPct = Math.min(100, (withCDN / maxLatency) * 100);
+    const saved = Math.round((1 - withCDN / noCDN) * 100);
+
+    resultEl.innerHTML =
+      '<h3>' + r.name + '</h3>' +
+      '<div class="compare-row">' +
+        '<div class="lbl">Without CDN</div>' +
+        '<div class="compare-bar"><div class="compare-fill" style="width:0%;background:linear-gradient(90deg,var(--bad),#fb923c)"></div></div>' +
+        '<div class="compare-val" style="color:var(--bad)">' + noCDN + ' ms</div>' +
+      '</div>' +
+      '<div class="compare-row">' +
+        '<div class="lbl">With CDN</div>' +
+        '<div class="compare-bar"><div class="compare-fill" style="width:0%;background:linear-gradient(90deg,var(--good),var(--accent))"></div></div>' +
+        '<div class="compare-val" style="color:var(--good)">' + withCDN + ' ms</div>' +
+      '</div>' +
+      '<p class="hint" style="margin:8px 0 0">' +
+        'A nearby edge server cuts the round trip by ' +
+        '<strong style="color:var(--accent)">' + saved + '%</strong>.' +
+      '</p>';
+
+    requestAnimationFrame(() => {
+      const fills = resultEl.querySelectorAll('.compare-fill');
+      fills[0].style.width = noPct + '%';
+      fills[1].style.width = cdPct + '%';
+    });
+  }
+
+  // Create regions + chips
+  regions.forEach(r => {
+    if (r.origin) return;
+
+    const g = svgEl('g', {
+      class: 'cdn-region',
+      tabindex: '0',
+      role: 'button',
+      'aria-label': r.name
+    });
+
+    g.appendChild(svgEl('circle', {
+      cx: r.x, cy: r.y, r: 36, class: 'cdn-region-hit'
+    }));
+    g.appendChild(svgEl('circle', {
+      cx: r.x, cy: r.y, r: 10, class: 'cdn-region-dot'
+    }));
+
+    const label = svgEl('text', {
+      x: r.x, y: r.y + 30, class: 'cdn-label'
+    });
+    label.textContent = r.name;
+    g.appendChild(label);
+
+    g.setAttribute('data-tip', 'Region: ' + r.name);
+    g.setAttribute('data-tip-example', 'Click to compare a request to the origin server vs. a nearby CDN edge.');
+    g.addEventListener('click', () => selectRegion(r, true));
+    g.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectRegion(r, true);
+      }
+    });
+
+    svg.appendChild(g);
+    r.group = g;
+
+    const chip = document.createElement('button');
+    chip.className = 'region-chip';
+    chip.dataset.region = r.name;
+    chip.textContent = r.name;
+    chip.setAttribute('data-tip', 'Region: ' + r.name);
+    chip.setAttribute('data-tip-example', 'Click to compare round-trip latency to origin vs. local CDN edge.');
+    chip.addEventListener('click', () => selectRegion(r, true));
+    chips.appendChild(chip);
+  });
+
+  // Initial selection so the widget is never empty
+  selectRegion(regions[2], false);
+})();
+
+/* ============================================================
+   05 · REPLICATION
+============================================================ */
+(function () {
+  const stage    = $('#repStage');
+  const svg      = $('#repSvg');
+  const client   = $('#repClient');
+  const master   = $('#repMaster');
+  const replicas = [$('#rep1'), $('#rep2'), $('#rep3')];
+  const logEl    = $('#repLog');
+  const statusEl = $('#repStatus');
+  const lagSlider = $('#repLagSlider');
+
+  let writes = 0, reads = 0, readIdx = 0;
+  let LAG = 220;
+  let lastWriteAt = 0;
+
+  function log(msg, cls) {
+    const d = document.createElement('div');
+    d.className = cls || '';
+    d.textContent = msg;
+    logEl.prepend(d);
+    while (logEl.children.length > 6) logEl.lastChild.remove();
+  }
+
+  function centerOf(el, stageRect) {
+    const r = el.getBoundingClientRect();
+    return {
+      x: r.left + r.width / 2 - stageRect.left,
+      y: r.top + r.height / 2 - stageRect.top
+    };
+  }
+
+  function refreshLines() {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width === 0) return;
+    svg.setAttribute('viewBox', '0 0 ' + rect.width + ' ' + rect.height);
+    svg.innerHTML = '';
+
+    const pairs = [
+      [client, master],
+      [master, replicas[0]],
+      [master, replicas[1]],
+      [master, replicas[2]]
+    ];
+
+    pairs.forEach(pair => {
+      const pa = centerOf(pair[0], rect);
+      const pb = centerOf(pair[1], rect);
+      svg.appendChild(svgEl('line', {
+        x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
+        stroke: 'var(--wire-stroke)', 'stroke-width': 1.6,
+        'stroke-dasharray': '4 5', opacity: .6
+      }));
+    });
+  }
+
+  function fly(fromEl, toEl, cls, dur) {
+    const stageRect = stage.getBoundingClientRect();
+    const a = centerOf(fromEl, stageRect);
+    const b = centerOf(toEl, stageRect);
+
+    const dot = document.createElement('div');
+    dot.className = 'packet ' + cls;
+    dot.style.transitionDuration = dur + 'ms';
+    dot.style.left = a.x + 'px';
+    dot.style.top  = a.y + 'px';
+    stage.appendChild(dot);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      dot.style.left = b.x + 'px';
+      dot.style.top  = b.y + 'px';
+    }));
+
+    setTimeout(() => dot.remove(), dur + 80);
+  }
+
+  function flash(el) {
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 320);
+  }
+
+  function doWrite() {
+    writes++;
+    $('#repWrites').textContent = writes;
+    lastWriteAt = performance.now();
+
+    fly(client, master, 'write', 280);
+    flash(master);
+
+    replicas.forEach((r, i) => {
+      setTimeout(() => {
+        fly(master, r, 'write', 340);
+        flash(r);
+      }, LAG + i * 80);
+    });
+
+    log('Write #' + writes + ' sent to primary — replicating to replicas (lag ' + LAG + ' ms).', 'put');
+  }
+
+  function doRead() {
+    reads++;
+    $('#repReads').textContent = reads;
+
+    const r = replicas[readIdx % replicas.length];
+    readIdx++;
+
+    fly(client, r, 'read', 300);
+    flash(r);
+
+    const stale = lastWriteAt && (performance.now() - lastWriteAt < LAG + 180);
+    if (stale) {
+      log('⚠ Possible stale read from replica ' + r.id + ' — it may not have the latest write yet.', 'warn');
+    } else {
+      log('✓ Read served by replica ' + r.id + '.', 'hit');
+    }
+  }
+
+  $('#repWrite').addEventListener('click', doWrite);
+  $('#repRead').addEventListener('click', doRead);
+
+  // Clicking nodes also triggers actions
+  master.setAttribute('tabindex', '0');
+  master.addEventListener('click', doWrite);
+  master.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doWrite(); }
+  });
+
+  replicas.forEach(r => {
+    r.setAttribute('tabindex', '0');
+    r.addEventListener('click', doRead);
+    r.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doRead(); }
+    });
+  });
+
+  client.setAttribute('tabindex', '0');
+  client.addEventListener('click', doRead);
+
+  let auto = false;
+  let autoTimer = null;
+  $('#repAuto').addEventListener('click', function () {
+    auto = !auto;
+    this.textContent = 'Auto traffic: ' + (auto ? 'ON' : 'OFF');
+    this.classList.toggle('primary', auto);
+    if (auto) {
+      autoTimer = setInterval(() => {
+        if (!moduleActive('replication')) return;
+        if (Math.random() < 0.38) doWrite(); else doRead();
+      }, 620);
+    } else {
+      clearInterval(autoTimer);
+    }
+  });
+
+  function updateLagUI() {
+    LAG = +lagSlider.value;
+    $('#repLag').textContent = LAG + ' ms';
+    $('#repLagStat').textContent = LAG + ' ms';
+
+    if (LAG === 0) {
+      statusEl.className = 'status ok';
+      statusEl.textContent = '✓ Synchronous mode — replicas acknowledge writes before the client gets a response. Reads are fresh.';
+    } else {
+      statusEl.className = 'status warn';
+      statusEl.textContent = '⚠ Asynchronous mode — replicas can lag ' + LAG +
+        ' ms behind the primary. Reads right after a write may be stale.';
+    }
+  }
+
+  lagSlider.addEventListener('input', updateLagUI);
+  updateLagUI();
+
+  window.addEventListener('resize', refreshLines);
+  window.addEventListener('moduleShown', e => {
+    if (e.detail === 'replication') setTimeout(refreshLines, 30);
+  });
+  setTimeout(refreshLines, 60);
+})();
+
+/* ============================================================
+   06 · SHARDING & CONSISTENT HASHING
+============================================================ */
+(function () {
+  const svg = $('#ring');
+  const CX = 200, CY = 200, R = 145;
+  const PALETTE = [
+    'var(--accent)', 'var(--accent-2)', 'var(--good)', 'var(--warn)',
+    'var(--pink)', '#60a5fa', '#fb923c', '#2dd4bf'
+  ];
+
+  let nodes = [];
+  let nextId = 1;
+  let nextColor = 0;
+  let selectedNode = null;
+  let prevOwners = null;
+  let movedPct = 0;
+
+  const keys = [];
+  for (let i = 0; i < 60; i++) {
+    keys.push({ id: i, angle: (i * 6 + (i * 37) % 7) % 360 });
+  }
+
+  const modeEl = $('#hashMode');
+  const statusEl = $('#shardStatus');
+
+  function makeNode(angle) {
+    return {
+      id: nextId++,
+      angle: angle,
+      color: PALETTE[nextColor++ % PALETTE.length]
+    };
+  }
+
+  function toRad(deg) { return deg * Math.PI / 180; }
+  function pos(angle, r) {
+    r = (r === undefined) ? R : r;
+    return {
+      x: CX + r * Math.cos(toRad(angle)),
+      y: CY + r * Math.sin(toRad(angle))
+    };
+  }
+
+  function ownerOf(key, mode) {
+    if (!nodes.length) return null;
+
+    if (mode === 'modulo') {
+      return nodes[key.id % nodes.length];
+    }
+
+    // Consistent hashing: first node clockwise from key
+    let best = null;
+    let bestDist = Infinity;
+    nodes.forEach(n => {
+      let d = (n.angle - key.angle + 360) % 360;
+      if (d < bestDist) {
+        bestDist = d;
+        best = n;
+      }
+    });
+    return best;
+  }
+
+  function draw(updateStats) {
+    const mode = modeEl.value;
+    svg.innerHTML = '';
+
+    // Base ring
+    svg.appendChild(svgEl('circle', {
+      cx: CX, cy: CY, r: R, class: 'ring-base'
+    }));
+
+    // Arcs per node
+    if (nodes.length === 1) {
+      svg.appendChild(svgEl('circle', {
+        cx: CX, cy: CY, r: R, fill: 'none',
+        stroke: nodes[0].color, 'stroke-width': 18, opacity: .42
+      }));
+    } else if (nodes.length > 1) {
+      const sorted = [...nodes].sort((a, b) => a.angle - b.angle);
+      sorted.forEach((n, i) => {
+        const prev = sorted[(i - 1 + sorted.length) % sorted.length];
+        let span = (n.angle - prev.angle + 360) % 360;
+        if (span === 0) span = 360;
+
+        const p1 = pos(prev.angle);
+        const p2 = pos(n.angle);
+        const largeArc = span > 180 ? 1 : 0;
+
+        svg.appendChild(svgEl('path', {
+          d: 'M ' + p1.x + ' ' + p1.y + ' A ' + R + ' ' + R + ' 0 ' +
+             largeArc + ' 1 ' + p2.x + ' ' + p2.y,
+          fill: 'none', stroke: n.color, 'stroke-width': 18, opacity: .42
+        }));
+      });
+    }
+
+    // Keys
+    const owners = [];
+    keys.forEach(k => {
+      const owner = ownerOf(k, mode);
+      owners.push(owner ? owner.id : null);
+
+      const p = pos(k.angle);
+      const dim = selectedNode !== null && (!owner || owner.id !== selectedNode);
+      const c = svgEl('circle', {
+        cx: p.x, cy: p.y, r: 5,
+        fill: owner ? owner.color : 'var(--muted)',
+        stroke: 'var(--bg)', 'stroke-width': 1.2,
+        opacity: dim ? 0.18 : 1,
+        class: 'ring-key'
+      });
+      c.setAttribute('data-tip',
+        'Key #' + k.id + ' (at ' + k.angle + '°) → ' +
+        (owner ? 'Node N' + owner.id : 'unassigned'));
+      c.setAttribute('data-tip-example',
+        mode === 'modulo'
+          ? 'Modulo hashing: node = key.id % N. Changing N remaps most keys.'
+          : 'Consistent hashing: a key belongs to the first node clockwise on the ring.');
+      svg.appendChild(c);
+    });
+
+    // Nodes
+    const sortedNodes = [...nodes].sort((a, b) => a.angle - b.angle);
+    sortedNodes.forEach(n => {
+      const p = pos(n.angle);
+      const g = svgEl('g', {
+        class: 'ring-node',
+        tabindex: '0',
+        role: 'button',
+        'aria-label': 'Node N' + n.id
+      });
+
+      g.appendChild(svgEl('circle', {
+        cx: p.x, cy: p.y, r: 26, fill: '#000', 'fill-opacity': 0,
+        'pointer-events': 'all'
+      }));
+
+      g.appendChild(svgEl('circle', {
+        cx: p.x, cy: p.y, r: 12, fill: n.color,
+        stroke: 'var(--bg)', 'stroke-width': 3, class: 'ring-node-circle'
+      }));
+
+      const outer = pos(n.angle, R + 30);
+      const t = svgEl('text', {
+        x: outer.x, y: outer.y + 4, class: 'ring-node-label'
+      });
+      t.textContent = 'N' + n.id;
+      g.appendChild(t);
+
+      g.setAttribute('data-tip',
+        'Node N' + n.id + ' · angle ' + n.angle + '° — click to highlight keys it owns.');
+      g.setAttribute('data-tip-example',
+        'Consistent hashing: adding a node only moves keys in its range (~1/N of keys).');
+
+      g.addEventListener('click', () => {
+        selectedNode = (selectedNode === n.id) ? null : n.id;
+        draw(false);
+      });
+      g.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectedNode = (selectedNode === n.id) ? null : n.id;
+          draw(false);
+        }
+      });
+
+      svg.appendChild(g);
+    });
+
+    // Update movement percentage only for actual topology/key changes
+    if (updateStats) {
+      if (prevOwners) {
+        let moved = 0;
+        for (let i = 0; i < keys.length; i++) {
+          if (prevOwners[i] !== owners[i]) moved++;
+        }
+        movedPct = Math.round((moved / keys.length) * 100);
+      } else {
+        movedPct = 0;
+      }
+      prevOwners = owners;
+      updateStatus();
+    }
+
+    $('#shardNodes').textContent = nodes.length;
+    $('#shardMoved').textContent = movedPct + '%';
+    $('#shardKeys').textContent  = keys.length;
+  }
+
+  function updateStatus() {
+    const mode = modeEl.value;
+    if (mode === 'modulo') {
+      statusEl.className = 'status warn';
+      statusEl.textContent = '⚠ Modulo hashing — ' + movedPct +
+        '% of keys changed owner after the last node change. Changing N remaps almost everything.';
+    } else {
+      statusEl.className = 'status ok';
+      statusEl.textContent = '✓ Consistent hashing — only ' + movedPct +
+        '% of keys moved after the last change (~1/N expected). Click a node to highlight its keys.';
+    }
+  }
+
+  function resetRing() {
+    nodes = [];
+    nextId = 1;
+    nextColor = 0;
+    selectedNode = null;
+    prevOwners = null;
+    movedPct = 0;
+    nodes.push(makeNode(30), makeNode(150), makeNode(270));
+    draw(true);
+  }
+
+  $('#addNode').addEventListener('click', () => {
+    if (nodes.length >= 8) return;
+    const sorted = [...nodes].sort((a, b) => a.angle - b.angle);
+    let bestGap = 0;
+    let bestAngle = 0;
+    for (let i = 0; i < sorted.length; i++) {
+      const a = sorted[i].angle;
+      const b = sorted[(i + 1) % sorted.length].angle;
+      let gap = (b - a + 360) % 360;
+      if (gap === 0) gap = 360;
+      if (gap > bestGap) {
+        bestGap = gap;
+        bestAngle = (a + gap / 2) % 360;
+      }
+    }
+    nodes.push(makeNode(bestAngle));
+    selectedNode = null;
+    draw(true);
+  });
+
+  $('#removeNode').addEventListener('click', () => {
+    if (nodes.length <= 1) return;
+    nodes.pop();
+    selectedNode = null;
+    draw(true);
+  });
+
+  $('#resetRing').addEventListener('click', resetRing);
+
+  modeEl.addEventListener('change', () => {
+    prevOwners = null;
+    movedPct = 0;
+    selectedNode = null;
+    draw(true);
+  });
+
+  resetRing();
+})();
+
+/* ============================================================
+   07 · CAP THEOREM
+============================================================ */
+(function () {
+  const svg  = $('#capSvg');
+  const info = $('#capInfo');
+
+  const V = {
+    C: { x: 210, y: 76, label: 'C', sub: 'Consistency', subDy: -42 },
+    A: { x: 78,  y: 316, label: 'A', sub: 'Availability', subDy: 48 },
+    P: { x: 342, y: 316, label: 'P', sub: 'Partition tolerance', subDy: 48 }
+  };
+
+  const VERTEX_DEF = {
+    C: {
+      tip: 'Consistency — every read sees the latest write. Click to drop C (choose AP).',
+      ex: 'A bank balance must not show stale data after a deposit.'
+    },
+    A: {
+      tip: 'Availability — every request gets a non-error response. Click to drop A (choose CP).',
+      ex: 'A social feed should still load during a network split.'
+    },
+    P: {
+      tip: 'Partition tolerance — the system keeps working when the network splits. Click to drop P (choose CA).',
+      ex: 'AWS regions continue serving if a link between them fails.'
+    }
+  };
+
+  const EDGE_DEF = {
+    CA: {
+      title: 'C + A — drop Partition tolerance',
+      edgeTip: 'Choose C + A (drop P)',
+      edgeEx: 'Single-node PostgreSQL: consistent and available, but no partition tolerance.',
+      desc: 'A single-node relational database. It is consistent and available — but only because there is no network to partition. The moment you add a second node, you must deal with partitions.',
+      examples: 'PostgreSQL, MySQL (single node)'
+    },
+    CP: {
+      title: 'C + P — drop Availability',
+      edgeTip: 'Choose C + P (drop A)',
+      edgeEx: 'ZooKeeper / etcd: correct during partitions, but the minority side rejects requests.',
+      desc: 'During a network partition the system refuses writes (or blocks reads) rather than return stale data. You get correctness at the cost of downtime for the unreachable side.',
+      examples: 'HBase, ZooKeeper, etcd, MongoDB (default)'
+    },
+    AP: {
+      title: 'A + P — drop Consistency',
+      edgeTip: 'Choose A + P (drop C)',
+      edgeEx: 'Cassandra / DynamoDB: always answers, may return stale data and resolve conflicts later.',
+      desc: 'The system always answers, even during a partition — but the answer may be stale. Conflicts are resolved later (last-write-wins, vector clocks, CRDTs). This is what most large-scale internet systems choose.',
+      examples: 'Cassandra, DynamoDB, Riak, DNS'
+    }
+  };
+
+  const edgePairs = {
+    CA: ['C', 'A'],
+    CP: ['C', 'P'],
+    AP: ['A', 'P']
+  };
+
+  const edges = [
+    { id: 'CA', a: 'C', b: 'A' },
+    { id: 'CP', a: 'C', b: 'P' },
+    { id: 'AP', a: 'A', b: 'P' }
+  ];
+
+  const edgeEls = {};
+  const vertexEls = {};
+
+  // Edges
+  edges.forEach(e => {
+    const pa = V[e.a], pb = V[e.b];
+    const g = svgEl('g', {
+      class: 'cap-edge',
+      tabindex: '0',
+      role: 'button',
+      'aria-label': e.id
+    });
+
+    g.appendChild(svgEl('line', {
+      x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
+      class: 'cap-edge-hit'
+    }));
+    g.appendChild(svgEl('line', {
+      x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
+      class: 'cap-edge-line'
+    }));
+
+    g.setAttribute('data-tip', EDGE_DEF[e.id].edgeTip);
+    g.setAttribute('data-tip-example', EDGE_DEF[e.id].edgeEx);
+
+    g.addEventListener('click', () => selectEdge(e.id));
+    g.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        selectEdge(e.id);
+      }
+    });
+
+    svg.appendChild(g);
+    edgeEls[e.id] = { g, line: g.children[1] };
+  });
+
+  // Vertices
+  Object.keys(V).forEach(key => {
+    const v = V[key];
+    const g = svgEl('g', {
+      class: 'cap-vertex',
+      tabindex: '0',
+      role: 'button',
+      'aria-label': v.sub
+    });
+
+    g.appendChild(svgEl('circle', {
+      cx: v.x, cy: v.y, r: 42, class: 'cap-vertex-hit'
+    }));
+    g.appendChild(svgEl('circle', {
+      cx: v.x, cy: v.y, r: 26, class: 'cap-vertex-circle'
+    }));
+
+    const letter = svgEl('text', {
+      x: v.x, y: v.y + 7, class: 'cap-letter'
+    });
+    letter.textContent = v.label;
+    g.appendChild(letter);
+
+    const sub = svgEl('text', {
+      x: v.x, y: v.y + v.subDy, class: 'cap-sub'
+    });
+    sub.textContent = v.sub;
+    g.appendChild(sub);
+
+    g.setAttribute('data-tip', VERTEX_DEF[key].tip);
+    g.setAttribute('data-tip-example', VERTEX_DEF[key].ex);
+
+    g.addEventListener('click', () => {
+      const opposite = {
+        C: 'AP',
+        A: 'CP',
+        P: 'CA'
+      }[key];
+      selectEdge(opposite);
+    });
+    g.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        const opposite = { C: 'AP', A: 'CP', P: 'CA' }[key];
+        selectEdge(opposite);
+      }
+    });
+
+    svg.appendChild(g);
+    vertexEls[key] = { g, circle: g.children[1], sub };
+  });
+
+  function selectEdge(id) {
+    const pair = edgePairs[id];
+
+    // Reset all
+    Object.keys(edgeEls).forEach(k => {
+      edgeEls[k].line.setAttribute('stroke', 'var(--border-strong)');
+      edgeEls[k].line.setAttribute('stroke-width', '6');
+      edgeEls[k].g.style.opacity = 1;
+    });
+
+    Object.keys(vertexEls).forEach(k => {
+      const v = vertexEls[k];
+      v.circle.setAttribute('fill', 'var(--panel-2)');
+      v.circle.setAttribute('stroke', 'var(--accent)');
+      v.circle.setAttribute('stroke-width', '2.4');
+      v.g.style.opacity = 1;
+    });
+
+    // Highlight chosen edge
+    const chosen = edgeEls[id];
+    chosen.line.setAttribute('stroke', 'var(--accent)');
+    chosen.line.setAttribute('stroke-width', '8');
+
+    // Kept vertices green, dropped vertex dimmed
+    pair.forEach(k => {
+      vertexEls[k].circle.setAttribute('fill', 'var(--good-soft)');
+      vertexEls[k].circle.setAttribute('stroke', 'var(--good)');
+    });
+    Object.keys(vertexEls).forEach(k => {
+      if (!pair.includes(k)) {
+        vertexEls[k].g.style.opacity = 0.35;
+        vertexEls[k].circle.setAttribute('stroke', 'var(--muted)');
+      }
+    });
+
+    // Buttons active
+    $$('.cap-choice').forEach(b => {
+      b.classList.toggle('active', b.dataset.choice === id);
+    });
+
+    const d = EDGE_DEF[id];
+    const dropped = Object.keys(V).find(k => !pair.includes(k));
+    const droppedName = { C: 'Consistency', A: 'Availability', P: 'Partition tolerance' }[dropped];
+
+    info.innerHTML =
+      '<h3 style="color:var(--accent)">' + d.title + '</h3>' +
+      '<p style="margin:0 0 10px;color:var(--muted);font-size:13.3px">' + d.desc + '</p>' +
+      '<div class="examples" style="margin:8px 0 10px">' +
+        '<span class="example-pill"><b>Kept:</b> ' + pair.join(' + ') + '</span>' +
+        '<span class="example-pill"><b>Dropped:</b> ' + dropped + ' · ' + droppedName + '</span>' +
+      '</div>' +
+      '<p class="hint" style="margin:0">Real systems: <strong style="color:var(--text)">' +
+      d.examples + '</strong></p>';
+  }
+
+  $$('.cap-choice').forEach(btn => {
+    btn.addEventListener('click', () => selectEdge(btn.dataset.choice));
+  });
+
+  // Default selection
+  selectEdge('CP');
+})();
+
+/* ============================================================
+   08 · MESSAGE QUEUE
+============================================================ */
+(function () {
+  const dotsEl    = $('#mqDots');
+  const overflowEl = $('#mqOverflow');
+  const queueEl   = $('#mqQueue');
+  const prodEl    = $('#mqProducers');
+  const consEl    = $('#mqConsumers');
+  const prodVal   = $('#mqProducersVal');
+  const consVal   = $('#mqConsumersVal');
+  const statusEl  = $('#mqStatus');
+
+  const MAX_DOTS = 150;
+  const TICK = 140; // ms
+
+  let depth = 0;
+  let prodAcc = 0;
+  let consAcc = 0;
+  let lastClass = '';
+
+  function updateLabels() {
+    prodVal.textContent = prodEl.value;
+    consVal.textContent = consEl.value;
+  }
+
+  prodEl.addEventListener('input', updateLabels);
+  consEl.addEventListener('input', updateLabels);
+  updateLabels();
+
+  $$('.mq-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      prodEl.value = btn.dataset.prod;
+      consEl.value = btn.dataset.cons;
+      $$('.mq-preset').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateLabels();
+    });
+  });
+
+  function renderDots() {
+    const shown = Math.min(depth, MAX_DOTS);
+    const current = dotsEl.children.length;
+
+    if (shown > current) {
+      for (let i = current; i < shown; i++) {
+        const d = document.createElement('div');
+        d.className = 'mq-msg';
+        dotsEl.appendChild(d);
+      }
+    } else if (shown < current) {
+      for (let i = current; i > shown; i--) {
+        dotsEl.lastChild.remove();
+      }
+    }
+
+    const cls = depth > 110 ? 'bad' : depth > 55 ? 'warn' : '';
+    if (cls !== lastClass) {
+      const kids = dotsEl.children;
+      for (let i = 0; i < kids.length; i++) {
+        kids[i].className = 'mq-msg ' + cls;
+      }
+      lastClass = cls;
+    }
+
+    if (depth > MAX_DOTS) {
+      overflowEl.textContent = '+' + (depth - MAX_DOTS) + ' more waiting…';
+    } else {
+      overflowEl.textContent = '';
+    }
+
+    queueEl.classList.toggle('hot', depth > 115);
+  }
+
+  function updateStatus(producers, consumers, prodRate, consRate) {
+    if (depth > 120) {
+      statusEl.className = 'status bad';
+      statusEl.textContent = '⚠ Backlog growing — producers outpace consumers. Add consumers or apply backpressure.';
+    } else if (depth > 60) {
+      statusEl.className = 'status warn';
+      statusEl.textContent = '⚠ Queue building up — consumers may need to scale out.';
+    } else if (producers === 0 && consumers === 0) {
+      statusEl.className = 'status warn';
+      statusEl.textContent = 'Idle — no traffic.';
+    } else if (producers === 0 && depth > 0) {
+      statusEl.className = 'status ok';
+      statusEl.textContent = 'Producers stopped — consumers are draining the backlog.';
+    } else if (producers > consumers && depth > 0) {
+      statusEl.className = 'status warn';
+      statusEl.textContent = 'Producers are faster than consumers — the queue is filling.';
+    } else if (depth === 0 && producers > 0) {
+      statusEl.className = 'status ok';
+      statusEl.textContent = '✓ Healthy — queue mostly empty. Producers: ' + prodRate +
+        '/s · Consumers: ' + consRate + '/s';
+    } else {
+      statusEl.className = 'status ok';
+      statusEl.textContent = '✓ Queue is stable. Producers: ' + prodRate +
+        '/s · Consumers: ' + consRate + '/s';
+    }
+  }
+
+  setInterval(() => {
+    if (!moduleActive('queue')) return;
+
+    const producers = +prodEl.value;
+    const consumers = +consEl.value;
+
+    const prodRate = producers * 3;
+    const consRate = consumers * 3;
+
+    prodAcc += prodRate * TICK / 1000;
+    const produced = Math.floor(prodAcc);
+    prodAcc -= produced;
+    depth += produced;
+
+    consAcc += consRate * TICK / 1000;
+    const consumed = Math.floor(consAcc);
+    consAcc -= consumed;
+    depth = Math.max(0, depth - consumed);
+
+    $('#mqDepth').textContent = depth.toLocaleString();
+    $('#mqProd').textContent  = prodRate;
+    $('#mqCons').textContent  = consRate;
+
+    queueEl.setAttribute('data-tip', 'Queue depth: ' + depth + ' messages waiting.');
+    queueEl.setAttribute('data-tip-example', 'If producers outrun consumers, this backlog grows — that\'s backpressure.');
+
+    renderDots();
+    updateStatus(producers, consumers, prodRate, consRate);
+  }, TICK);
+})();
+
+/* ============================================================
+   09 · RATE LIMITING
+============================================================ */
+(function () {
+  const rateEl   = $('#rlRate');
+  const capEl    = $('#rlCap');
+  const reqEl    = $('#rlReq');
+  const rateVal  = $('#rlRateVal');
+  const capVal   = $('#rlCapVal');
+  const reqVal   = $('#rlReqVal');
+  const bucketEl = $('#bucket');
+  const wrapEl   = $('#bucketWrap');
+  const statusEl = $('#rlStatus');
+
+  const TICK = 100;
+  let tokens = 10;
+  let reqAcc = 0;
+  let allowed = 0;
+  let rejected = 0;
+  let lastRejectTime = 0;
+
+  function rebuildTokens() {
+    const cap = +capEl.value;
+    bucketEl.innerHTML = '';
+    for (let i = 0; i < cap; i++) {
+      const t = document.createElement('div');
+      t.className = 'token';
+      bucketEl.appendChild(t);
+    }
+    if (tokens > cap) tokens = cap;
+  }
+
+  function syncLabels() {
+    rateVal.textContent = rateEl.value;
+    capVal.textContent  = capEl.value;
+    reqVal.textContent  = reqEl.value;
+  }
+
+  function render() {
+    const cap = +capEl.value;
+    const full = Math.floor(tokens);
+    const kids = bucketEl.children;
+    for (let i = 0; i < kids.length; i++) {
+      kids[i].classList.toggle('full', i < full);
+    }
+
+    $('#rlTokens').textContent  = Math.floor(tokens);
+    $('#rlAllowed').textContent = allowed;
+    $('#rlRejected').textContent = rejected;
+
+    if (rejected === 0 && allowed === 0) {
+      statusEl.className = 'status ok';
+      statusEl.textContent = 'Adjust the sliders or press “Send burst” to see the limiter in action.';
+    } else if (lastRejectTime && (performance.now() - lastRejectTime < 1300)) {
+      statusEl.className = 'status warn';
+      statusEl.textContent = 'Rate limiting active — some requests got HTTP 429.';
+    } else {
+      statusEl.className = 'status ok';
+      statusEl.textContent = 'Within limits — all recent requests are allowed.';
+    }
+  }
+
+  function flash(allow) {
+    wrapEl.classList.add(allow ? 'allow' : 'deny');
+    wrapEl.classList.remove(allow ? 'deny' : 'allow');
+    setTimeout(() => wrapEl.classList.remove('allow', 'deny'), 190);
+  }
+
+  rateEl.addEventListener('input', () => { syncLabels(); render(); });
+  capEl.addEventListener('input', () => {
+    syncLabels();
+    rebuildTokens();
+    render();
+  });
+  reqEl.addEventListener('input', () => { syncLabels(); render(); });
+
+  $('#rlBurst').addEventListener('click', () => {
+    const burst = +capEl.value;
+    let newlyAllowed = 0, newlyRejected = 0;
+    for (let i = 0; i < burst; i++) {
+      if (tokens >= 1) {
+        tokens -= 1;
+        allowed++;
+        newlyAllowed++;
+      } else {
+        rejected++;
+        newlyRejected++;
+        lastRejectTime = performance.now();
+      }
+    }
+    if (newlyRejected > 0) flash(false);
+    else if (newlyAllowed > 0) flash(true);
+    render();
+  });
+
+  $('#rlReset').addEventListener('click', () => {
+    allowed = 0;
+    rejected = 0;
+    tokens = +capEl.value;
+    reqAcc = 0;
+    lastRejectTime = 0;
+    rebuildTokens();
+    render();
+  });
+
+  rebuildTokens();
+  syncLabels();
+  render();
+
+  setInterval(() => {
+    if (!moduleActive('ratelimit')) return;
+
+    const refill  = +rateEl.value;
+    const cap     = +capEl.value;
+    const reqRate = +reqEl.value;
+
+    // Refill bucket
+    tokens = Math.min(cap, tokens + refill * TICK / 1000);
+
+    // Generate requests
+    reqAcc += reqRate * TICK / 1000;
+    const reqs = Math.floor(reqAcc);
+    reqAcc -= reqs;
+
+    let newlyAllowed = 0, newlyRejected = 0;
+
+    for (let i = 0; i < reqs; i++) {
+      if (tokens >= 1) {
+        tokens -= 1;
+        allowed++;
+        newlyAllowed++;
+      } else {
+        rejected++;
+        newlyRejected++;
+        lastRejectTime = performance.now();
+      }
+    }
+
+    if (newlyRejected > 0) flash(false);
+    else if (newlyAllowed > 0) flash(true);
+
+    render();
+  }, TICK);
+})();
+
+/* ============================================================
+   10 · FULL ARCHITECTURE
+============================================================ */
+(function () {
+  const svg      = $('#archSvg');
+  const infoEl   = $('#archInfo');
+  const logEl    = $('#archLog');
+  const simulateBtn = $('#simulateBtn');
+
+  const nodes = [
+    {
+      id: 'client', label: 'Client', cat: 'client',
+      x: 36, y: 30, w: 130, h: 48,
+      tip: 'Browser or mobile app making requests.',
+      example: 'Netflix app requests a video manifest from the CDN.',
+      desc: 'The browser or mobile app. It sends HTTPS requests, renders responses and caches some assets locally. Everything else exists to make this fast and reliable.'
+    },
+    {
+      id: 'cdn', label: 'CDN', cat: 'edge',
+      x: 210, y: 30, w: 130, h: 48,
+      tip: 'Edge cache for static assets and video near users.',
+      example: 'Netflix Open Connect stores popular titles inside ISPs.',
+      desc: 'Edge servers around the world cache static assets (JS, CSS, images, video). Users fetch from a nearby city instead of your origin — a huge latency win. A cache miss pulls from object storage.'
+    },
+    {
+      id: 'lb', label: 'Load Balancer', cat: 'lb',
+      x: 390, y: 30, w: 170, h: 48,
+      tip: 'Spreads API traffic across healthy app servers; often handles rate limiting.',
+      example: 'AWS ALB balances EC2 targets and can enforce rate limits and TLS.',
+      desc: 'Single entry point for API requests. It distributes traffic across healthy app servers, terminates TLS, and often handles rate limiting / authentication. If a server fails health checks, it is removed from rotation.'
+    },
+    {
+      id: 'app1', label: 'App Server 1', cat: 'app',
+      x: 310, y: 140, w: 125, h: 48,
+      tip: 'Stateless service running business logic.',
+      example: 'Uber dispatch service runs many stateless instances behind a balancer.',
+      desc: 'Stateless application server running your business logic. Because it holds no session state, you can add or remove them freely (horizontal scaling). It checks cache, queries databases, pushes jobs to the queue, and talks to object storage.'
+    },
+    {
+      id: 'app2', label: 'App Server 2', cat: 'app',
+      x: 455, y: 140, w: 125, h: 48,
+      tip: 'Another identical app server.',
+      example: 'Requests are spread across all app servers by the load balancer.',
+      desc: 'Another identical app server. Requests are spread across all instances by the load balancer. Losing one server only reduces capacity — it does not take the system down.'
+    },
+    {
+      id: 'app3', label: 'App Server 3', cat: 'app',
+      x: 600, y: 140, w: 125, h: 48,
+      tip: 'Third app server instance.',
+      example: 'Each server independently talks to cache, DB, queue and storage.',
+      desc: 'A third instance. Notice each server talks to the cache, the primary database, the queue and object storage independently. This independence is what makes horizontal scaling possible.'
+    },
+    {
+      id: 'cache', label: 'Cache', cat: 'cache',
+      x: 76, y: 268, w: 140, h: 48,
+      tip: 'Fast in-memory store for hot data.',
+      example: 'Twitter caches timelines in Redis / Memcached.',
+      desc: 'Redis / Memcached. Sub-millisecond reads for hot data. Reduces database load dramatically. Needs a TTL and an eviction policy (usually LRU). A cache miss falls through to the database.'
+    },
+    {
+      id: 'db', label: 'Primary DB', cat: 'db',
+      x: 300, y: 268, w: 150, h: 48,
+      tip: 'Source of truth for writes; streams changes to replicas.',
+      example: 'PostgreSQL primary for orders; MySQL primary for user accounts.',
+      desc: 'The source of truth. Accepts all writes and streams changes to read replicas. If this goes down, writes stop — so it is usually replicated, backed up, and monitored closely.'
+    },
+    {
+      id: 'mq', label: 'Message Queue', cat: 'mq',
+      x: 520, y: 268, w: 160, h: 48,
+      tip: 'Decouples slow work from the request path and absorbs spikes.',
+      example: 'Kafka queue for order emails, analytics and image processing.',
+      desc: 'Kafka / SQS / RabbitMQ. Decouples slow work from the request path. Absorbs traffic spikes and provides backpressure when workers fall behind. The app server can return a response before the work is done.'
+    },
+    {
+      id: 'storage', label: 'Object Storage', cat: 'storage',
+      x: 730, y: 268, w: 160, h: 48,
+      tip: 'Durable blob storage for images, videos, backups, logs.',
+      example: 'S3 stores user uploads; CloudFront serves them via CDN.',
+      desc: 'S3-like storage for blobs: images, videos, backups and logs. Cheap, durable and effectively infinite. Never put user uploads on the app server local disk — instances are ephemeral.'
+    },
+    {
+      id: 'rep1', label: 'Read Replica 1', cat: 'rep',
+      x: 290, y: 386, w: 150, h: 48,
+      tip: 'Copy of primary serving read traffic; may lag slightly.',
+      example: 'MySQL replica handling product catalog reads.',
+      desc: 'A copy of the primary, kept in sync asynchronously. Serves read traffic, which is the majority of queries. May lag slightly behind the primary — so reads right after a write can be stale.'
+    },
+    {
+      id: 'rep2', label: 'Read Replica 2', cat: 'rep',
+      x: 465, y: 386, w: 150, h: 48,
+      tip: 'Second replica for scaling read capacity.',
+      example: 'More replicas = more read throughput without touching the primary.',
+      desc: 'A second replica. Spreading reads across replicas is how you scale a read-heavy database beyond a single machine. Replicas also provide failover candidates if the primary dies.'
+    },
+    {
+      id: 'workers', label: 'Workers', cat: 'worker',
+      x: 660, y: 386, w: 150, h: 48,
+      tip: 'Background consumers that pull messages from the queue.',
+      example: 'Email sending, image resizing, search index rebuilding.',
+      desc: 'Background consumers that pull messages from the queue: send emails, resize images, rebuild search indexes. They scale independently of the app servers — add more workers when the queue backs up.'
+    }
+  ];
+
+  const edges = [
+    ['client', 'cdn', false],
+    ['client', 'lb', false],
+    ['cdn', 'storage', true],
+    ['lb', 'app1', false],
+    ['lb', 'app2', false],
+    ['lb', 'app3', false],
+    ['app1', 'cache', false],
+    ['app2', 'cache', false],
+    ['app1', 'db', false],
+    ['app3', 'db', false],
+    ['app2', 'mq', false],
+    ['app3', 'mq', false],
+    ['app3', 'storage', false],
+    ['db', 'rep1', true],
+    ['db', 'rep2', true],
+    ['mq', 'workers', true],
+    ['workers', 'storage', true]
+  ];
+
+  const nodeMap = {};
+  nodes.forEach(n => nodeMap[n.id] = n);
+
+  const nodeEls = {};
+
+  // Defs / arrow
+  const defs = svgEl('defs');
+  const marker = svgEl('marker', {
+    id: 'archArrow', viewBox: '0 0 10 10', refX: '8', refY: '5',
+    markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse'
+  });
+  const arrowPath = svgEl('path', {
+    d: 'M 0 0 L 10 5 L 0 10 z', class: 'arrow-head'
+  });
+  marker.appendChild(arrowPath);
+  defs.appendChild(marker);
+  svg.appendChild(defs);
+
+  function clipFactor(w, h, dx, dy) {
+    let k = Infinity;
+    if (dx !== 0) k = Math.min(k, (w / 2) / Math.abs(dx));
+    if (dy !== 0) k = Math.min(k, (h / 2) / Math.abs(dy));
+    return k;
+  }
+
+  function edgePoints(a, b) {
+    const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+    const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+    const dx = bcx - acx, dy = bcy - acy;
+    const ka = clipFactor(a.w, a.h, dx, dy);
+    const kb = clipFactor(b.w, b.h, dx, dy);
+    return {
+      x1: acx + dx * ka,
+      y1: acy + dy * ka,
+      x2: bcx - dx * kb,
+      y2: bcy - dy * kb
+    };
+  }
+
+  // Edges first (so nodes draw on top)
+  edges.forEach(([aId, bId, dashed]) => {
+    const a = nodeMap[aId], b = nodeMap[bId];
+    const p = edgePoints(a, b);
+    const line = svgEl('line', {
+      x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2,
+      class: 'arch-edge' + (dashed ? ' dashed' : ''),
+      'marker-end': 'url(#archArrow)'
+    });
+    svg.appendChild(line);
+  });
+
+  function selectNode(n, g) {
+    $$('.arch-node', svg).forEach(el => el.classList.remove('selected'));
+    if (g) g.classList.add('selected');
+
+    infoEl.innerHTML =
+      '<h3 style="color:var(--accent)">' + n.label + '</h3>' +
+      '<p style="margin:0 0 10px;color:var(--muted);font-size:13.3px">' + n.desc + '</p>' +
+      '<div class="examples" style="margin:0">' +
+        '<span class="example-pill" style="cursor:default">' +
+          '<b>Example:</b> ' + n.example +
+        '</span>' +
+      '</div>';
+  }
+
+  // Nodes
+  nodes.forEach(n => {
+    const g = svgEl('g', {
+      class: 'arch-node cat-' + n.cat,
+      tabindex: '0',
+      role: 'button',
+      'aria-label': n.label
+    });
+
+    // Invisible larger hit area
+    g.appendChild(svgEl('rect', {
+      x: n.x - 5, y: n.y - 5, width: n.w + 10, height: n.h + 10,
+      rx: 15, class: 'arch-hit'
+    }));
+
+    // Visible box
+    g.appendChild(svgEl('rect', {
+      x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
+      class: 'node-box'
+    }));
+
+    const label = svgEl('text', {
+      x: n.x + n.w / 2, y: n.y + n.h / 2 + 4
+    });
+    label.textContent = n.label;
+    g.appendChild(label);
+
+    g.setAttribute('data-tip', n.tip);
+    g.setAttribute('data-tip-example', n.example);
+
+    g.addEventListener('click', () => selectNode(n, g));
+    g.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectNode(n, g);
+      }
+    });
+
+    svg.appendChild(g);
+    nodeEls[n.id] = g;
+  });
+
+  // Packet (topmost)
+  const packet = svgEl('circle', {
+    id: 'archPacket', r: 7, class: 'arch-packet',
+    cx: 0, cy: 0, style: 'display:none'
+  });
+  svg.appendChild(packet);
+
+  function centerOfNode(n) {
+    return { x: n.x + n.w / 2, y: n.y + n.h / 2 };
+  }
+
+  function archLog(msg, type) {
+    const d = document.createElement('div');
+    d.className = 'arch-log-item ' + (type || 'info');
+    d.innerHTML = '<span class="dot"></span><span>' + msg + '</span>';
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  let simRunning = false;
+
+  function setPacketAt(n) {
+    const c = centerOfNode(n);
+    packet.setAttribute('cx', c.x);
+    packet.setAttribute('cy', c.y);
+    packet.style.display = 'block';
+  }
+
+  function animatePacket(fromN, toN, dur, done) {
+    const a = centerOfNode(fromN);
+    const b = centerOfNode(toN);
+    const start = performance.now();
+
+    function step(t) {
+      let p = Math.min(1, (t - start) / dur);
+      // ease in-out
+      p = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const x = a.x + (b.x - a.x) * p;
+      const y = a.y + (b.y - a.y) * p;
+      packet.setAttribute('cx', x);
+      packet.setAttribute('cy', y);
+      if (p < 1) requestAnimationFrame(step);
+      else if (done) done();
+    }
+    requestAnimationFrame(step);
+  }
+
+  function highlight(id) {
+    $$('.arch-node', svg).forEach(el => el.classList.remove('flow-active'));
+    if (nodeEls[id]) nodeEls[id].classList.add('flow-active');
+  }
+
+  function runSimulation() {
+    if (simRunning) return;
+    simRunning = true;
+    simulateBtn.disabled = true;
+    simulateBtn.textContent = 'Simulating…';
+
+    logEl.innerHTML = '';
+    $$('.arch-node', svg).forEach(el => el.classList.remove('flow-active'));
+
+    const hit = Math.random() < 0.6;
+
+    const stops = [
+      { id: 'client', msg: 'Client sends an HTTPS API request (e.g. load home feed).', type: 'info' },
+      { id: 'cdn', msg: 'CDN checks edge cache for static assets / video segments.', type: 'info' },
+      { id: 'lb', msg: 'Load balancer passes rate limit and picks a healthy app server.', type: 'info' },
+      { id: 'app1', msg: 'App server runs business logic and checks the cache first.', type: 'info' },
+      {
+        id: 'cache',
+        msg: hit
+          ? 'Cache HIT — user data returned in under 1 ms.'
+          : 'Cache MISS — must query the primary database.',
+        type: hit ? 'ok' : 'warn'
+      }
+    ];
+
+    if (!hit) {
+      stops.push({
+        id: 'db',
+        msg: 'Primary DB queried for the missing data (or write committed).',
+        type: 'warn'
+      });
+    }
+
+    stops.push(
+      { id: 'app1', msg: 'App server prepares response and enqueues slow side-effects (email, analytics).', type: 'info' },
+      { id: 'mq', msg: 'Job buffered safely in the message queue — app server can return response quickly.', type: 'info' },
+      { id: 'workers', msg: 'Worker pulls the job and processes it asynchronously.', type: 'info' },
+      { id: 'storage', msg: 'Result / uploaded file persisted to object storage.', type: 'info' },
+      { id: 'cdn', msg: 'Response is cached at the edge for the next user.', type: 'ok' },
+      { id: 'client', msg: 'Client receives the response — request flow complete ✓', type: 'ok' }
+    );
+
+    let index = 0;
+
+    function step() {
+      if (index >= stops.length) {
+        packet.style.display = 'none';
+        setTimeout(() => {
+          $$('.arch-node', svg).forEach(el => el.classList.remove('flow-active'));
+        }, 500);
+        simulateBtn.disabled = false;
+        simulateBtn.textContent = '▶ Simulate request flow';
+        simRunning = false;
+        return;
+      }
+
+      const stop = stops[index];
+      const n = nodeMap[stop.id];
+
+      highlight(stop.id);
+      archLog(stop.msg, stop.type);
+
+      if (index === 0) {
+        setPacketAt(n);
+        setTimeout(() => { index++; step(); }, 520);
+      } else {
+        const prev = nodeMap[stops[index - 1].id];
+        animatePacket(prev, n, 420, () => {
+          setTimeout(() => { index++; step(); }, 260);
+        });
+      }
+    }
+
+    step();
+  }
+
+  simulateBtn.addEventListener('click', runSimulation);
+
+  // Default info panel: Load Balancer
+  selectNode(nodeMap.lb, nodeEls.lb);
+})();
+</script>
+</body>
+</html>
