@@ -13,7 +13,7 @@ An interactive, visual playground for learning **system design concepts** — no
 
 > Replace this with your GitHub Pages URL after deployment:
 >
-> **https://YOUR_USERNAME.github.io/system-design-playground/**
+> **https://Biswajit-01.github.io/system-design-playground/**
 
 ## ✨ What is this?
 
@@ -52,7 +52,7 @@ A single, self‑contained HTML file that lets you **click, drag and toggle** th
 No dependencies. No build.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/system-design-playground.git
+git clone https://github.com/Biswajit-01/system-design-playground.git
 cd system-design-playground
 open index.html        # macOS
 # xdg-open index.html  # Linux
@@ -88,10 +88,6 @@ Or simply double‑click `index.html`.
 
 Ideas for new modules or improvements are welcome!
 1. Fork the repo
-2. Create a branch: `git checkout -b feature/my-module`
+2. Create a branch
 3. Commit your changes
 4. Open a Pull Request
-
-## 📄 License
-
-MIT © YOUR_NAME
